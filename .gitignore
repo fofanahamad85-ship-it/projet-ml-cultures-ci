@@ -1,3 +1,6 @@
 __pycache__/
 reponses_brutes/
 *.pyc
+
+# Modèles entraînés : non versionnés (34 Mo), recréés en relançant 8_modelisation/entrainement_modeles.py
+8_modelisation/modeles/
