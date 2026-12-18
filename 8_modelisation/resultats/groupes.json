@@ -1,0 +1,9 @@
+{
+  "groupes": {
+    "0": "Nord - savane",
+    "1": "Centre-est - transition",
+    "2": "Sud - forêt",
+    "3": "Ouest - montagnes"
+  },
+  "seuil_atypique": 5.032023846512045
+}

@@ -126,7 +126,7 @@ for nom, modele in modeles.items():
     chemin = "8_modelisation/modeles/" + nom + ".joblib"
     joblib.dump(modele, chemin)
     fichiers.append(chemin)
-resultats.round(4).to_excel("8_modelisation/resultats/resultats_etape2.xlsx")
+resultats.to_excel("8_modelisation/resultats/resultats_etape2.xlsx")
 fichiers.append("8_modelisation/resultats/resultats_etape2.xlsx")
 
 # figure a : comparaison des modèles
