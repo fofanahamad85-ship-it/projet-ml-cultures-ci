@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quelle culture pour ma parcelle ? - Côte d'Ivoire</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="entete">
+  <div class="entete-contenu">
+    <!-- emplacement du logo (voir assets/LISEZ-MOI.md) -->
+    <div class="logo" aria-hidden="true"></div>
+    <div>
+      <h1>Quelle culture pour ma parcelle ?</h1>
+      <p class="sous-titre">Les trois cultures les plus adaptées à une parcelle de Côte d'Ivoire</p>
+    </div>
+  </div>
+  <nav class="onglets" role="tablist">
+    <button class="onglet actif" role="tab" aria-selected="true" data-onglet="recommandation">Recommandation</button>
+    <button class="onglet" role="tab" aria-selected="false" data-onglet="retour">Retour de récolte</button>
+    <button class="onglet" role="tab" aria-selected="false" data-onglet="explications">Comment ça marche</button>
+  </nav>
+</header>
+
+<main>
+  <p id="chargement" class="chargement">Chargement du modèle (environ 4,7 Mo)...</p>
+
+  <!-- ================================================================ RECOMMANDATION -->
+  <section id="recommandation" class="panneau" role="tabpanel">
+    <div class="carte-bloc">
+      <h2>1. Localisation de la parcelle <span class="facultatif">(facultative)</span></h2>
+      <p class="aide">Cliquez sur la carte, saisissez des coordonnées, ou cherchez une localité.
+        Les valeurs de climat et de relief du lieu seront proposées automatiquement.</p>
+      <div id="carte" class="carte"></div>
+      <div class="ligne-champs">
+        <label>Latitude <input id="lat" type="text" inputmode="decimal" placeholder="ex. 6,88"></label>
+        <label>Longitude <input id="lon" type="text" inputmode="decimal" placeholder="ex. -6,45"></label>
+        <button id="btn-coordonnees" class="bouton-secondaire" type="button">Placer le point</button>
+      </div>
+      <div class="ligne-champs">
+        <label class="large">Localité <input id="recherche" type="text" placeholder="ex. Daloa"></label>
+        <button id="btn-recherche" class="bouton-secondaire" type="button">Rechercher</button>
+        <button id="btn-effacer-loc" class="bouton-lien" type="button">Effacer la localisation</button>
+      </div>
+      <ul id="resultats-recherche" class="liste-resultats"></ul>
+      <p id="info-localisation" class="info"></p>
+    </div>
+
+    <div class="carte-bloc">
+      <h2>2. Saison</h2>
+      <label>Saison de culture
+        <select id="saison">
+          <option value="0">Grande saison des pluies</option>
+          <option value="1">Petite saison des pluies</option>
+        </select>
+      </label>
+      <p id="info-saison" class="aide">La petite saison des pluies n'existe qu'au sud de 8° de latitude.</p>
+    </div>
+
+    <div class="carte-bloc">
+      <h2>3. Climat et relief</h2>
+      <p class="aide">Préremplis à partir de la localisation (« valeur locale »), modifiables.</p>
+      <div id="champs-climat" class="grille-champs"></div>
+    </div>
+
+    <div class="carte-bloc">
+      <h2>4. Analyse de sol <span class="facultatif">(chaque champ peut rester vide)</span></h2>
+      <div id="champs-sol" class="grille-champs"></div>
+      <details class="calculette">
+        <summary>Calculer la rétention en eau à partir de la texture du sol</summary>
+        <p class="aide">Formule de Saxton et Rawls (2006), comme pour les données d'apprentissage.
+          La matière organique saisie plus haut est utilisée (ou la valeur estimée si le champ est vide).</p>
+        <div class="ligne-champs">
+          <label>Sable (%) <input id="sable" type="text" inputmode="decimal"></label>
+          <label>Argile (%) <input id="argile" type="text" inputmode="decimal"></label>
+          <button id="btn-cre" class="bouton-secondaire" type="button">Calculer</button>
+        </div>
+        <p id="info-cre" class="info"></p>
+      </details>
+    </div>
+
+    <div class="actions">
+      <button id="btn-calculer" class="bouton-principal" type="button">Obtenir la recommandation</button>
+    </div>
+    <div id="messages-calcul" class="messages"></div>
+
+    <div id="resultat" class="carte-bloc resultat" hidden>
+      <h2>Cultures recommandées</h2>
+      <div id="top3"></div>
+      <div class="ligne-resultat">
+        <div><h3>Fiabilité</h3><p id="fiabilite" class="fiabilite"></p><ul id="raisons"></ul></div>
+        <div><h3>Zone agro-écologique</h3><p id="zone"></p></div>
+      </div>
+      <div id="alertes"></div>
+      <p class="avertissement">Aide à la décision, à confirmer par un technicien agricole.</p>
+      <div class="envoi">
+        <label class="case"><input id="consentement-saisie" type="checkbox">
+          J'accepte que ces informations, sans nom, servent à améliorer le modèle.</label>
+        <button id="btn-envoyer-saisie" class="bouton-secondaire" type="button">Envoyer ma saisie (anonyme)</button>
+        <p id="info-envoi-saisie" class="info"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================ RETOUR DE RÉCOLTE -->
+  <section id="retour" class="panneau" role="tabpanel" hidden>
+    <div class="carte-bloc">
+      <h2>Retour de récolte</h2>
+      <p class="aide">Dites-nous ce que vous avez planté et comment s'est passée la récolte.
+        Aucun nom ni contact n'est demandé.</p>
+      <form id="form-retour" novalidate>
+        <div class="ligne-champs">
+          <label class="large">Localité <select id="r-localite"><option value="">(choisir ou saisir les coordonnées)</option></select></label>
+          <label>Latitude <input id="r-lat" type="text" inputmode="decimal"></label>
+          <label>Longitude <input id="r-lon" type="text" inputmode="decimal"></label>
+        </div>
+        <div class="ligne-champs">
+          <label>Saison <select id="r-saison">
+            <option value="grande_pluie">Grande saison des pluies</option>
+            <option value="petite_pluie">Petite saison des pluies</option></select></label>
+          <label>Année <input id="r-annee" type="number" min="2020" max="2100"></label>
+        </div>
+        <details>
+          <summary>Valeurs de la parcelle (facultatives)</summary>
+          <div id="r-valeurs" class="grille-champs"></div>
+        </details>
+        <div class="ligne-champs">
+          <label class="large">Culture plantée <select id="r-culture" required></select></label>
+          <label class="large" id="r-autre-label" hidden>Laquelle ? <input id="r-autre" type="text" maxlength="40"></label>
+        </div>
+        <fieldset class="rendement">
+          <legend>Rendement obtenu</legend>
+          <label><input type="radio" name="r-rendement" value="bon"> Bon</label>
+          <label><input type="radio" name="r-rendement" value="moyen"> Moyen</label>
+          <label><input type="radio" name="r-rendement" value="mauvais"> Mauvais</label>
+        </fieldset>
+        <label class="case"><input id="r-consentement" type="checkbox">
+          J'accepte que ces informations, sans nom, servent à améliorer le modèle.</label>
+        <button class="bouton-principal" type="submit">Envoyer le retour</button>
+        <div id="r-messages" class="messages"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================================================================ COMMENT ÇA MARCHE -->
+  <section id="explications" class="panneau texte" role="tabpanel" hidden>
+    <div class="carte-bloc">
+      <h2>Les données</h2>
+      <p>Le modèle a appris sur <strong>1 142 parcelles</strong> réparties sur une grille d'environ 16 km
+        couvrant tout le pays, pour la grande et la petite saison des pluies.</p>
+      <table>
+        <thead><tr><th>Donnée</th><th>Source</th><th>Licence</th></tr></thead>
+        <tbody>
+          <tr><td>Sol : pH, matière organique, azote, phosphore, potassium, texture (0-20 cm)</td><td>iSDAsoil (30 m)</td><td>CC BY 4.0</td></tr>
+          <tr><td>Pluviométrie et température (moyennes sur plusieurs années)</td><td>NASA POWER</td><td>Données publiques</td></tr>
+          <tr><td>Altitude et pente</td><td>SRTM 30 m, via OpenTopoData</td><td>Données publiques</td></tr>
+          <tr><td>Culture la plus adaptée (étiquette)</td><td>FAO GAEZ v5 (climat 2001-2020)</td><td>CC BY 4.0</td></tr>
+          <tr><td>Fond de carte</td><td>OpenStreetMap</td><td>ODbL</td></tr>
+        </tbody>
+      </table>
+      <h3>Les 11 variables</h3>
+      <p>pH, matière organique, azote, phosphore, potassium, rétention en eau, pluviométrie annuelle,
+        altitude, pente, température moyenne et saison.</p>
+    </div>
+    <div class="carte-bloc">
+      <h2>Le modèle</h2>
+      <p>Une <strong>forêt aléatoire</strong> de 300 arbres de décision : chaque arbre donne son avis, et la
+        recommandation est la moyenne de leurs probabilités. Tous les calculs se font dans votre navigateur ;
+        aucune donnée n'est envoyée sans votre accord.</p>
+      <p>Il a été évalué sur <span data-perf="zones_test"></span> zones de 65 km jamais vues pendant
+        l'apprentissage (<span data-perf="lignes_test"></span> cas) :</p>
+      <table>
+        <thead><tr><th>Mesure</th><th>Modèle</th><th>Toujours prédire « <span data-perf="reference_culture"></span> »</th></tr></thead>
+        <tbody>
+          <tr><td>La 1re culture proposée est la bonne</td><td data-perf="test.exactitude"></td><td data-perf="reference.exactitude"></td></tr>
+          <tr><td>La bonne culture est parmi les 3 proposées</td><td data-perf="test.top3"></td><td data-perf="reference.top3"></td></tr>
+          <tr><td>La 1re culture proposée est parmi les 3 meilleures selon la FAO</td><td data-perf="test.acceptable"></td><td data-perf="reference.acceptable"></td></tr>
+          <tr><td>F1 macro (chaque culture compte autant)</td><td data-perf="test.f1_macro"></td><td data-perf="reference.f1_macro"></td></tr>
+        </tbody>
+      </table>
+      <h3>Et si je ne connais pas toutes les valeurs ?</h3>
+      <p>Les valeurs manquantes sont complétées à partir des <span data-perf="k_voisins"></span> parcelles
+        d'apprentissage les plus semblables pour les valeurs connues. Le modèle fait une prédiction pour chacune
+        de ces versions, puis la moyenne. Résultats sur les zones jamais vues :</p>
+      <table id="table-partielles">
+        <thead><tr><th>Valeurs connues</th><th>Bonne culture parmi les 3</th><th>1re culture juste</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p>Avec la seule saison, la réponse ne vaut guère mieux que le hasard : c'est pourquoi l'application
+        demande au minimum la localisation, ou deux valeurs parmi pluviométrie, pH, température et altitude.</p>
+    </div>
+    <div class="carte-bloc">
+      <h2>Le contrôle des valeurs</h2>
+      <ol>
+        <li><strong>Valeur impossible</strong> (pH de 56, pourcentage supérieur à 100...) : refusée, le calcul
+          attend qu'elle soit corrigée ou vidée.</li>
+        <li><strong>Unité probablement erronée</strong> (potassium supérieur à 5 cmol/kg : sans doute des ppm) :
+          la conversion est proposée, rien n'est changé sans votre accord.</li>
+        <li><strong>Hors du domaine d'apprentissage</strong> (par exemple un pH de 7,2 alors que les données
+          vont de 4,6 à 6,4) : acceptée, mais la fiabilité baisse.</li>
+        <li><strong>Valeur rare</strong> (au-delà de 3 fois l'écart interquartile) : acceptée et signalée.</li>
+      </ol>
+      <p>Une valeur très différente de celle connue pour le lieu demande une confirmation. Toute valeur signalée
+        peut être ignorée : elle est alors traitée comme manquante.</p>
+    </div>
+    <div class="carte-bloc">
+      <h2>La fiabilité</h2>
+      <p>Elle combine trois éléments, notés de 0 à 1 :</p>
+      <ul>
+        <li><strong>Couverture</strong> : part de l'importance des variables (mesurée par permutation) couverte par
+          des valeurs saisies ou locales ; une valeur de sol « estimée » compte pour moitié.</li>
+        <li><strong>Accord</strong> : part des versions complétées qui donnent la même 1re culture (1 si aucune
+          valeur ne manque).</li>
+        <li><strong>Pénalités</strong> : 0,15 par valeur hors du domaine d'apprentissage, 0,2 pour une parcelle
+          atypique, 0,2 pour un point éloigné de plus de 25 km de la grille.</li>
+      </ul>
+      <p>Score = (couverture + accord) / 2 - pénalités. <strong>Élevée</strong> à partir de 0,75,
+        <strong>moyenne</strong> à partir de 0,5, <strong>faible</strong> en dessous.</p>
+    </div>
+    <div class="carte-bloc">
+      <h2>Les 4 zones agro-écologiques</h2>
+      <p>Sans voir les cultures, un regroupement automatique (K-means) des parcelles selon le sol, le climat et
+        le relief retrouve quatre grandes zones : <strong>Nord - savane</strong>, <strong>Centre-est -
+        transition</strong>, <strong>Sud - forêt</strong> et <strong>Ouest - montagnes</strong>. Une parcelle très
+        éloignée du centre de sa zone est dite <strong>atypique</strong> : la proposition est alors moins sûre.</p>
+    </div>
+    <div class="carte-bloc">
+      <h2>L'apprentissage continu</h2>
+      <p>Avec votre accord, les saisies et les retours de récolte (sans nom) pourront servir à surveiller
+        l'évolution des données et, lorsqu'assez de retours seront disponibles, à réentraîner le modèle. Le
+        nouveau modèle n'est retenu que s'il ne fait pas moins bien que l'actuel sur les zones de test.</p>
+    </div>
+    <div class="carte-bloc">
+      <h2>Les limites</h2>
+      <ul>
+        <li>Les valeurs de sol d'apprentissage sont <strong>prédites</strong> par iSDAsoil, et non mesurées en
+          laboratoire.</li>
+        <li>Le pH des données d'apprentissage va seulement de <span data-lim="ph"></span> : au-delà, le modèle
+          extrapole.</li>
+        <li>Les étiquettes viennent de l'indice d'aptitude de la FAO (GAEZ), et non de récoltes observées.</li>
+        <li>La recommandation ne tient compte ni du marché, ni des moyens de l'exploitation, ni de l'irrigation.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="pied">
+  <p>Projet de Machine Learning, ESI - INP-HB, 2026-2027. <a id="lien-depot" href="#">Code source du projet</a></p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="js/config.js"></script>
+<script src="js/modele.js"></script>
+<script src="js/imputation.js"></script>
+<script src="js/controles.js"></script>
+<script src="js/localisation.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

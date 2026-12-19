@@ -1,0 +1,5 @@
+
+1. DONNÉES COLLECTÉES
+Saisies : 0 | retours de récolte : 0
+Aucune donnée collectée pour le moment (dossier 9_application/collecte/) : rien à faire.
+Le programme s'arrête proprement. Il sera utile quand la collecte sera branchée (js/config.js).

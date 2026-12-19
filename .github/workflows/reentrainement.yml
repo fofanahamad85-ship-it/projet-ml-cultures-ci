@@ -1,0 +1,41 @@
+# Apprentissage continu : rapport de dérive et réentraînement éventuel du modèle de l'application.
+# Lancement manuel depuis l'onglet « Actions » du dépôt. La planification hebdomadaire est prête,
+# mais commentée : à activer quand la collecte des saisies et des retours sera branchée.
+name: Réentraînement du modèle
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "0 3 * * 1"        # chaque lundi à 3 h (UTC)
+
+permissions:
+  contents: write
+
+jobs:
+  reentrainement:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Installation des bibliothèques
+        run: python -m pip install pandas numpy openpyxl scikit-learn joblib
+
+      - name: Modèles de 8_modelisation (non versionnés, recréés)
+        run: |
+          python 8_modelisation/evaluation_finale.py
+          python 8_modelisation/regroupement_parcelles.py
+
+      - name: Apprentissage continu
+        run: python 9_application/apprentissage_continu.py
+
+      - name: Enregistrement des fichiers mis à jour
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data 9_application/sorties 9_application/donnees || true
+          git diff --cached --quiet || git commit -m "Apprentissage continu : mise à jour automatique du modèle"
+          git push

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vérification du modèle en JavaScript</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="texte">
+  <div class="carte-bloc">
+    <h2>Vérification : JavaScript et scikit-learn donnent-ils les mêmes prédictions ?</h2>
+    <p>100 lignes tirées au hasard (random_state=42). Pour chacune, les probabilités calculées ici, dans le
+      navigateur, sont comparées à celles calculées par scikit-learn en Python.</p>
+    <p id="resume" class="fiabilite">Calcul en cours...</p>
+    <p id="details"></p>
+    <table>
+      <thead><tr><th>Parcelle</th><th>Saison</th><th>Top 3 scikit-learn</th><th>Top 3 JavaScript</th><th>Écart max</th><th>Identique</th></tr></thead>
+      <tbody id="lignes"></tbody>
+    </table>
+    <p><a href="index.html">Retour à l'application</a></p>
+  </div>
+</main>
+<script src="js/modele.js"></script>
+<script>
+"use strict";
+(async () => {
+  const D = await chargerDonnees(["modele", "scaler"]);
+  const V = await (await fetch("data/verification.json")).json();
+  let identiques = 0, ecartMax = 0, top3Identiques = 0;
+  const lignes = [];
+  for (const l of V.lignes) {
+    const p = predireForet(standardiser(l.valeurs, D.scaler), D.modele);
+    const ecart = Math.max(...p.map((x, i) => Math.abs(x - l.proba[i])));
+    const tJs = top3Indices(p), tPy = top3Indices(l.proba);
+    const memeTop = tJs.every((c, i) => c === tPy[i]);
+    ecartMax = Math.max(ecartMax, ecart);
+    if (memeTop) top3Identiques++;
+    if (memeTop && ecart < 0.001) identiques++;
+    const noms = (t) => t.map((i) => D.modele.classes[i]).join(", ");
+    lignes.push("<tr><td>" + l.id + "</td><td>" + (l.valeurs[10] ? "petite" : "grande") + "</td><td>" + noms(tPy) +
+      "</td><td>" + noms(tJs) + "</td><td>" + ecart.toExponential(1) + "</td><td>" + (memeTop && ecart < 0.001 ? "oui" : "NON") + "</td></tr>");
+  }
+  document.getElementById("lignes").innerHTML = lignes.join("");
+  const ok = identiques === V.lignes.length;
+  const resume = document.getElementById("resume");
+  resume.textContent = identiques + " / " + V.lignes.length + " identiques";
+  resume.className = "fiabilite " + (ok ? "elevee" : "faible");
+  document.getElementById("details").textContent = "Écart maximal des probabilités : " + ecartMax.toExponential(2) +
+    " (seuil 0,001) - même top 3 dans le même ordre : " + top3Identiques + " / " + V.lignes.length + ".";
+})().catch((e) => { document.getElementById("resume").textContent = "Erreur : " + e.message; });
+</script>
+</body>
+</html>

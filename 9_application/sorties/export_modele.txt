@@ -1,0 +1,93 @@
+
+1. DONNÉES ET MODÈLE FINAL
+Modèle : random_forest {'max_depth': None, 'max_features': 'sqrt', 'min_samples_leaf': 3} | 300 arbres | lignes d'apprentissage : 1437
+Lignes de référence (valeurs brutes) : 1437 | valeurs manquantes : 0
+
+2. EXPORT DE LA FORÊT ALÉATOIRE (modele.json)
+Arbres : 300 | noeuds au total : 131718
+Feuilles : seules les probabilités non nulles sont écrites (paires classe, probabilité),
+pour alléger le fichier (une connexion lente doit pouvoir le charger).
+Vérification sur les 1812 lignes : écart maximal des probabilités = 0.000005 (< 0,001 : oui)
+Même top 3 (même ordre) : 1812 / 1812 | mêmes 3 cultures : 1812 / 1812
+
+3. STANDARDISATION, K-MEANS ET GRILLE DES PARCELLES
+K-means : 4 groupes | seuil d'atypicité : 5.032
+Grille : 1142 parcelles | effectif par groupe : [446, 351, 266, 79]
+Référence pour l'imputation : 1437 lignes (valeurs brutes)
+
+4. LIMITES DES VARIABLES, CULTURES ET IMPORTANCE
+                         unite     physique     min      max       q1       q3 bas_3iqr haut_3iqr
+ph                                  [0, 14]   4.600    6.400    5.400    6.000    3.600     7.800
+matiere_organique            %     [0, 100]   0.860    3.650    1.550    1.930    0.410     3.070
+azote_N                   g/kg    [0, None]   0.600    3.900    1.400    2.000   -0.400     3.800
+phosphore_P              mg/kg    [0, None]   3.100   11.200    5.000    7.200   -1.600    13.800
+potassium_K            cmol/kg    [0, None]   0.101    0.341    0.168    0.186    0.114     0.240
+retention_eau_CRE            %     [0, 100]  17.400   34.600   22.500   25.900   12.300    36.100
+pluviometrie_annuelle    mm/an    [0, 6000] 923.000 2019.000 1258.000 1494.000  550.000  2202.000
+altitude                     m  [-50, 3000]   1.000  938.000  163.000  315.000 -293.000   771.000
+pente                        %    [0, None]   0.000   50.200    3.700    8.500  -10.700    22.900
+temperature_moy             °C      [0, 50]  24.500   27.500   25.700   26.400   23.600    28.500
+
+Cultures : 20 | possibles en petite saison : 11 -> Arachide, Gombo, Maïs, Mil, Niébé, Oignon, Patate douce, Riz, Soja, Sorgho, Tomate
+Importance par permutation : saison_petite_pluie 0.109, pluviometrie_annuelle 0.035, ph 0.025, retention_eau_CRE 0.016, altitude 0.013, temperature_moy 0.012, azote_N 0.005, potassium_K 0.004, phosphore_P 0.001, matiere_organique 0.000, pente -0.003
+
+5. PERFORMANCES ET DONNÉES PARTIELLES (JEU DE TEST, MESURE UNIQUEMENT)
+Imputation par les 10 plus proches voisins parmi les 1437 lignes de référence :
+                                                    exactitude  f1_macro   top3
+cas                                                                            
+11 variables                                             0.349     0.266  0.640
+8 variables (sans phosphore, potassium, matière...       0.363     0.286  0.645
+climat + relief + saison                                 0.312     0.243  0.645
+pH + pluie + saison                                      0.301     0.209  0.595
+sol seul + saison                                        0.272     0.183  0.573
+saison seule                                             0.043     0.007  0.219
+
+6. LOCALITÉS (CHEFS-LIEUX DE RÉGION) ET FICHIER DE VÉRIFICATION
+Localités trouvées : 31 / 31
+Localités non trouvées : aucune
+  Agboville        Agnéby-Tiassa        5.93073  -4.21313
+  Touba            Bafing               8.28410  -7.68181
+  Boundiali        Bagoué               9.52323  -6.48202
+  Toumodi          Bélier               6.56022  -5.01609
+  Mankono          Béré                 8.04480  -6.07426
+  Bouna            Bounkani             9.26872  -2.99898
+  Guiglo           Cavally              6.43034  -7.59090
+  Minignan         Folon                9.99856  -7.83615
+  Bouaké           Gbêkê                7.68902  -5.02836
+  Sassandra        Gbôklé               4.94900  -6.09217
+  Gagnoa           Gôh                  6.13348  -5.95110
+  Bondoukou        Gontougo             8.08434  -2.79926
+  Dabou            Grands-Ponts         5.32400  -4.37230
+  Duékoué          Guémon               6.71397  -7.42522
+  Katiola          Hambol               8.09121  -5.15071
+  Daloa            Haut-Sassandra       6.88692  -6.45299
+  Daoukro          Iffou                7.05794  -3.96607
+  Abengourou       Indénié-Djuablin     6.72690  -3.49684
+  Odienné          Kabadougou           9.50443  -7.56194
+  Adzopé           La Mé                6.10583  -3.86404
+  Divo             Lôh-Djiboua          5.84053  -5.35490
+  Bouaflé          Marahoué             6.98018  -5.74583
+  Bongouanou       Moronou              6.64753  -4.20466
+  Soubré           Nawa                 5.78502  -6.59332
+  Dimbokro         N'Zi                 6.64943  -4.70406
+  Korhogo          Poro                 9.45807  -5.63163
+  San-Pédro        San-Pédro            4.75900  -6.64639
+  Aboisso          Sud-Comoé            5.71263  -3.20761
+  Ferkessédougou   Tchologo             9.59398  -5.19760
+  Man              Tonkpi               7.41026  -7.55037
+  Séguéla          Worodougou           7.96141  -6.67024
+Fichier de vérification : 100 lignes tirées au hasard (random_state=42), probabilités de scikit-learn
+
+7. FICHIERS CRÉÉS DANS docs/data/
+  modele.json             4534.0 Ko
+  scaler.json                0.5 Ko
+  kmeans.json                1.5 Ko
+  grille.json               83.8 Ko
+  reference.json            78.7 Ko
+  limites.json               1.7 Ko
+  cultures.json              0.7 Ko
+  importance.json            0.4 Ko
+  performances.json          1.8 Ko
+  localites.json             2.0 Ko
+  verification.json         24.8 Ko
+  total                   4729.9 Ko

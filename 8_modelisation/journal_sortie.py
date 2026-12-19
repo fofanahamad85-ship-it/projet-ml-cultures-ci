@@ -1,7 +1,7 @@
 """Outils communs aux programmes de 8_modelisation : journal de sortie et option --bloc N.
 
 Exécution complète (sans option) : tout ce qui est affiché est aussi écrit dans
-8_modelisation/sorties/<nom_du_programme>.txt (utf-8, fichier remplacé à chaque exécution).
+<dossier>/<nom_du_programme>.txt (par défaut 8_modelisation/sorties, utf-8, fichier remplacé à chaque exécution).
 Avec --bloc N : seul le bloc N est affiché ; les blocs précédents tournent en silence,
 le programme s'arrête après le bloc N, et rien n'est enregistré (ni journal, ni figures, ni résultats).
 """
@@ -26,7 +26,7 @@ class _DoubleSortie:
 
 
 class Journal:
-    def __init__(self, fichier_programme):
+    def __init__(self, fichier_programme, dossier="8_modelisation/sorties"):
         parseur = argparse.ArgumentParser(description="Affiche tout le programme, ou seulement un bloc.")
         parseur.add_argument("--bloc", type=int, help="numéro du seul bloc à afficher (rien n'est enregistré)")
         self.bloc_demande = parseur.parse_args().bloc
@@ -35,8 +35,8 @@ class Journal:
         self.silence = open(os.devnull, "w", encoding="utf-8")
         if self.complet:
             nom = os.path.splitext(os.path.basename(fichier_programme))[0]
-            os.makedirs("8_modelisation/sorties", exist_ok=True)
-            self.fichier = open("8_modelisation/sorties/" + nom + ".txt", "w", encoding="utf-8")
+            os.makedirs(dossier, exist_ok=True)
+            self.fichier = open(os.path.join(dossier, nom + ".txt"), "w", encoding="utf-8")
             sys.stdout = _DoubleSortie(self.terminal, self.fichier)
         else:
             sys.stdout = self.silence                     # rien n'est affiché avant le bloc demandé

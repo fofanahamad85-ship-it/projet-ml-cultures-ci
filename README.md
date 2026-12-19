@@ -104,3 +104,33 @@ python 3_analyses/parametres_descriptifs.py
 Les programmes de collecte n'ont pas besoin d'être relancés : leurs résultats sont déjà dans
 `1_donnees/brutes/`. Le programme `collecte_isda.py` demande un identifiant iSDA au clavier ;
 aucun identifiant n'est enregistré dans ce dépôt.
+
+## Application web
+
+**Adresse** : à venir (GitHub Pages, dossier `docs/` de ce dépôt).
+
+**Lancement en local** (depuis la racine du dépôt) :
+
+```
+python -m http.server 8000 --directory docs
+```
+
+puis ouvrir http://localhost:8000 (application) et http://localhost:8000/verification.html
+(contrôle : les prédictions du JavaScript sont identiques à celles de scikit-learn).
+
+**Fonctionnement** :
+
+1. `9_application/export_modele.py` exporte dans `docs/data/` la forêt aléatoire finale (300 arbres),
+   les paramètres de standardisation, le K-means, la grille des 1 142 parcelles et les limites des variables.
+2. Le site n'a pas de serveur : tous les calculs se font dans le navigateur, en JavaScript simple.
+3. L'agriculteur indique la localisation de sa parcelle (carte, coordonnées ou localité) et/ou ses valeurs
+   de sol, de climat et de relief, puis la saison.
+4. Chaque valeur est contrôlée (impossible, unité douteuse, hors domaine, rare) ; rien n'est modifié sans son accord.
+5. Les valeurs manquantes sont complétées à partir des 10 parcelles d'apprentissage les plus semblables,
+   et le modèle fait la moyenne des prédictions des 10 versions.
+6. Le résultat donne les 3 cultures les plus adaptées, une fiabilité (élevée, moyenne, faible) et la zone
+   agro-écologique (K-means).
+7. Les saisies et les retours de récolte peuvent être envoyés de façon anonyme, avec consentement
+   (adresse de collecte à configurer dans `docs/js/config.js`).
+8. `9_application/apprentissage_continu.py` (lancé à la main ou par `.github/workflows/reentrainement.yml`)
+   produit un rapport de dérive et réentraîne le modèle quand au moins 30 retours « bon » sont disponibles.
