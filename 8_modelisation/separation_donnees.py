@@ -1,5 +1,9 @@
 import os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # on travaille depuis la racine du dépôt
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from journal_sortie import Journal
+J = Journal(__file__)                                # journal de sortie et option --bloc N
 import json
 
 import joblib
@@ -27,6 +31,7 @@ POINTS_PAR_COTE = 4                                  # une zone géographique = 
 os.makedirs("8_modelisation/donnees", exist_ok=True)
 os.makedirs("8_modelisation/figures", exist_ok=True)
 
+J.bloc(1)
 # ------------------------------------------------------------ BLOC 1 : chargement des données brutes
 print("\n1. CHARGEMENT DES DONNÉES BRUTES (NON STANDARDISÉES)")
 df = pd.read_excel("1_donnees/finales/jeu_de_donnees_final.xlsx", sheet_name="donnees")
@@ -40,6 +45,7 @@ print("Variables d'entrée (", len(ENTREES), ") :", ", ".join(ENTREES))
 print("Cible :", CIBLE)
 print(df[INFOS[:4] + ENTREES + [CIBLE]].head(4))
 
+J.bloc(2)
 # ------------------------------------------------------------ BLOC 2 : découpage de la carte en zones géographiques
 print("\n2. DÉCOUPAGE DE LA CARTE EN ZONES GÉOGRAPHIQUES")
 print("Deux parcelles voisines se ressemblent presque totalement : si l'une est en entraînement et sa voisine")
@@ -60,6 +66,7 @@ print("Nombre de zones géographiques :", df["zone_geo"].nunique())
 print("Parcelles par zone géographique : min", par_zone.min(), "| moyenne", round(par_zone.mean(), 1),
       "| max", par_zone.max(), "(16 = 4 x 4, le maximum possible)")
 
+J.bloc(3)
 # ------------------------------------------------------------ BLOC 3 : répartition des zones géographiques entre les jeux
 print("\n3. RÉPARTITION DES ZONES GÉOGRAPHIQUES ENTRE LES TROIS JEUX")
 sgkf = StratifiedGroupKFold(n_splits=20, shuffle=True, random_state=42)
@@ -77,6 +84,7 @@ print(resume.astype({"lignes": int, "parcelles": int, "zones_geo": int}))
 print("On n'obtient pas exactement 65 / 15 / 20 % car on déplace des zones géographiques entières, de tailles")
 print("différentes, et non des lignes une par une.")
 
+J.bloc(4)
 # ------------------------------------------------------------ BLOC 4 : vérifications
 print("\n4. VÉRIFICATIONS")
 zones_partagees = (df.groupby("zone_geo")["jeu"].nunique() > 1).sum()
@@ -92,6 +100,7 @@ print("\nEffectifs zone x jeu :")
 print(pd.crosstab(df["zone"], df["jeu"], margins=True, margins_name="total")[JEUX + ["total"]]
       .reindex(["nord", "centre", "sud", "total"]))
 
+J.bloc(5)
 # ------------------------------------------------------------ BLOC 5 : standardisation sans fuite de données
 print("\n5. STANDARDISATION SANS FUITE DE DONNÉES")
 jeux = {jeu: df[df["jeu"] == jeu].reset_index(drop=True) for jeu in JEUX}
@@ -124,16 +133,20 @@ print("  z = (x - moyenne) / écart-type = (", round(x, 2), "-", round(m, 2), ")
 z_scaler = jeux[jeu_g].loc[jeux[jeu_g]["id"] == "G0001", "pluviometrie_annuelle"].iloc[0]
 print("  Valeur z donnée par le StandardScaler :", round(z_scaler, 4))
 
+J.bloc(6)
 # ------------------------------------------------------------ BLOC 6 : enregistrement
 print("\n6. ENREGISTREMENT")
 colonnes = ["id", "zone", "lat", "lon", "zone_geo"] + ENTREES + [CIBLE, "culture_2", "culture_3"]
 fichiers = []
 for jeu in JEUX:
     chemin = "8_modelisation/donnees/" + jeu + ".xlsx"
-    jeux[jeu][colonnes].to_excel(chemin, index=False)
+    if J.complet:
+        jeux[jeu][colonnes].to_excel(chemin, index=False)
     fichiers.append(chemin)
-joblib.dump(scaler, "8_modelisation/donnees/scaler.joblib")
-parametres.to_excel("8_modelisation/donnees/parametres_standardisation.xlsx")
+if J.complet:
+    joblib.dump(scaler, "8_modelisation/donnees/scaler.joblib")
+if J.complet:
+    parametres.to_excel("8_modelisation/donnees/parametres_standardisation.xlsx")
 fichiers += ["8_modelisation/donnees/scaler.joblib", "8_modelisation/donnees/parametres_standardisation.xlsx"]
 
 # figure a : carte de la séparation
@@ -163,7 +176,8 @@ ax.set_title("Séparation des parcelles par zones géographiques de 0,6°")
 ax.set_aspect("equal")
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=3, frameon=True)   # sous la carte
 fig.tight_layout()
-fig.savefig("8_modelisation/figures/carte_separation_zones.png", dpi=150, facecolor="white")
+if J.complet:
+    fig.savefig("8_modelisation/figures/carte_separation_zones.png", dpi=150, facecolor="white")
 plt.close(fig)
 
 # figure b : répartition des cultures dans chaque jeu (en pourcentage du jeu)
@@ -181,11 +195,15 @@ ax.set_ylabel("Part des lignes du jeu (%)")
 ax.set_title("Répartition des cultures cibles dans chaque jeu")
 ax.legend()
 fig.tight_layout()
-fig.savefig("8_modelisation/figures/repartition_cultures_jeux.png", dpi=150, facecolor="white")
+if J.complet:
+    fig.savefig("8_modelisation/figures/repartition_cultures_jeux.png", dpi=150, facecolor="white")
 plt.close(fig)
 fichiers += ["8_modelisation/figures/carte_separation_zones.png",
              "8_modelisation/figures/repartition_cultures_jeux.png"]
 
-print("Fichiers créés :")
-for chemin in fichiers:
-    print("  {:<58} {:>8.1f} Ko".format(chemin, os.path.getsize(chemin) / 1024))
+if J.complet:
+    print("Fichiers créés :")
+    for chemin in fichiers:
+        print("  {:<58} {:>8.1f} Ko".format(chemin, os.path.getsize(chemin) / 1024))
+else:
+    print("Option --bloc : aucun fichier enregistré (seule l'exécution complète enregistre).")

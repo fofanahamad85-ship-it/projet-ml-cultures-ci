@@ -1,0 +1,127 @@
+
+1. CHARGEMENT DES DONNÉES BRUTES (NON STANDARDISÉES)
+Jeu complet : 2944 lignes
+Après retrait de la saison sèche : 1812 lignes, 1142 parcelles, 20 cultures
+Lignes par saison : {'grande_pluie': 1142, 'petite_pluie': 670}
+Variables d'entrée ( 11 ) : ph, matiere_organique, azote_N, phosphore_P, potassium_K, retention_eau_CRE, pluviometrie_annuelle, altitude, pente, temperature_moy, saison_petite_pluie
+Cible : culture_cible
+      id  zone       lat      lon   ph  matiere_organique  azote_N  phosphore_P  potassium_K  retention_eau_CRE  pluviometrie_annuelle  altitude  pente  \
+0  G0001  nord  10.37406 -6.65288  5.7               1.10      1.0          5.7        0.137               21.5                   1246       333    6.9   
+1  G0002  nord  10.37406 -6.50288  5.9               1.10      0.6          5.7        0.137               19.0                   1210       361    5.3   
+2  G0003  nord  10.37406 -6.35288  5.6               0.98      0.7          5.7        0.137               22.6                   1210       337    2.4   
+3  G0004  nord  10.37406 -6.20288  5.7               1.10      0.9          5.7        0.152               22.0                   1210       324    2.4   
+
+   temperature_moy  saison_petite_pluie culture_cible  
+0             26.6                    0          soja  
+1             27.1                    0         coton  
+2             27.1                    0           mil  
+3             27.1                    0         coton  
+
+2. DÉCOUPAGE DE LA CARTE EN ZONES GÉOGRAPHIQUES
+Deux parcelles voisines se ressemblent presque totalement : si l'une est en entraînement et sa voisine
+en test, le score serait trop optimiste. On sépare donc les données par zones géographiques entières.
+Méthode : chaque point reçoit un numéro de ligne i et de colonne j sur la grille de 0,15 degré,
+puis zone_geo = (i // 4, j // 4). Diviser directement par 0,6 donnerait des erreurs d'arrondi
+sur les points situés pile sur une frontière.
+Taille d'une zone géographique : 4 x 4 points = 0,6 degré (environ 65 km de côté)
+Nombre de zones géographiques : 89
+Parcelles par zone géographique : min 1 | moyenne 12.8 | max 16 (16 = 4 x 4, le maximum possible)
+
+3. RÉPARTITION DES ZONES GÉOGRAPHIQUES ENTRE LES TROIS JEUX
+              lignes  pourcentage  parcelles  zones_geo
+jeu                                                    
+entrainement    1160         64.0        741         59
+validation       277         15.3        164         14
+test             375         20.7        237         16
+total           1812        100.0       1142         89
+On n'obtient pas exactement 65 / 15 / 20 % car on déplace des zones géographiques entières, de tailles
+différentes, et non des lignes une par une.
+
+4. VÉRIFICATIONS
+Zones géographiques présentes dans plusieurs jeux : 0
+Parcelles (id) présentes dans plusieurs jeux : 0
+Cultures présentes dans le jeu entrainement : 20 / 20
+Cultures présentes dans le jeu validation : 20 / 20
+Cultures présentes dans le jeu test : 20 / 20
+
+Effectifs culture x jeu :
+jeu              entrainement  validation  test  total
+culture_cible                                         
+anacarde                   82          23     9    114
+arachide                   42          13    11     66
+banane_plantain            40           9    19     68
+cacao                      20          12     6     38
+cafe                       23          11    11     45
+coton                      76          10    15    101
+gombo                      54          12    16     82
+hevea                      86          14    38    138
+igname                     22          11    10     43
+mais                       43          10     8     61
+manioc                     69           7    20     96
+mil                        70          15    27    112
+niebe                      12           5     3     20
+oignon                     69           8    16     93
+palmier_huile              26           8     9     43
+patate_douce               70          22    17    109
+riz                       129          35    44    208
+soja                      103          19    32    154
+sorgho                     99          27    42    168
+tomate                     25           6    22     53
+total                    1160         277   375   1812
+
+Effectifs zone x jeu :
+jeu     entrainement  validation  test  total
+zone                                         
+nord             322          51    99    472
+centre           484          68   148    700
+sud              354         158   128    640
+total           1160         277   375   1812
+
+5. STANDARDISATION SANS FUITE DE DONNÉES
+Paramètres calculés sur le jeu d'entraînement :
+                         moyenne  ecart_type
+variable                                    
+ph                        5.6742      0.3440
+matiere_organique         1.7939      0.3823
+azote_N                   1.6491      0.4332
+phosphore_P               6.0311      1.2594
+potassium_K               0.1781      0.0281
+retention_eau_CRE        24.3143      2.6107
+pluviometrie_annuelle  1376.5250    220.2636
+altitude                261.4267    132.8403
+pente                     6.9680      5.6925
+temperature_moy          26.0175      0.6026
+
+Moyenne et écart-type après transformation (saison_petite_pluie reste en 0/1) :
+                      entrainement            validation               test           
+                           moyenne ecart_type    moyenne ecart_type moyenne ecart_type
+ph                            -0.0        1.0     -0.016      1.050  -0.030      1.120
+matiere_organique              0.0        1.0      0.070      0.911  -0.172      0.876
+azote_N                       -0.0        1.0      0.614      1.432  -0.046      0.978
+phosphore_P                   -0.0        1.0     -0.259      1.024  -0.012      0.892
+potassium_K                    0.0        1.0      0.563      1.385  -0.064      0.832
+retention_eau_CRE              0.0        1.0     -0.027      0.866  -0.214      0.842
+pluviometrie_annuelle         -0.0        1.0     -0.147      0.806  -0.005      1.114
+altitude                      -0.0        1.0     -0.593      0.638  -0.319      0.750
+pente                          0.0        1.0      0.083      1.153  -0.045      0.865
+temperature_moy               -0.0        1.0      0.291      0.905   0.201      0.975
+Validation et test ne sont pas exactement à 0 et 1 : c'est normal, ils ont été transformés avec les
+paramètres de l'entraînement, sans jamais être vus. C'est justement la preuve qu'il n'y a pas de fuite.
+
+Exemple pas à pas : parcelle G0001, pluviométrie annuelle
+  Jeu de la parcelle : entrainement
+  Valeur brute x       = 1246 mm/an
+  Moyenne (entraîn.)   = 1376.52
+  Écart-type (entraîn.)= 220.26
+  z = (x - moyenne) / écart-type = ( 1246 - 1376.52 ) / 220.26 = -0.5926
+  Valeur z donnée par le StandardScaler : -0.5926
+
+6. ENREGISTREMENT
+Fichiers créés :
+  8_modelisation/donnees/entrainement.xlsx                      110.9 Ko
+  8_modelisation/donnees/validation.xlsx                         31.2 Ko
+  8_modelisation/donnees/test.xlsx                               40.0 Ko
+  8_modelisation/donnees/scaler.joblib                            1.2 Ko
+  8_modelisation/donnees/parametres_standardisation.xlsx          5.6 Ko
+  8_modelisation/figures/carte_separation_zones.png             119.4 Ko
+  8_modelisation/figures/repartition_cultures_jeux.png          101.6 Ko

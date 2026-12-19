@@ -1,5 +1,9 @@
 import os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # on travaille depuis la racine du dépôt
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from journal_sortie import Journal
+J = Journal(__file__)                                # journal de sortie et option --bloc N
 import time
 import warnings
 warnings.filterwarnings("ignore")                    # avertissements non bloquants masqués pour une sortie lisible
@@ -29,6 +33,7 @@ os.makedirs("8_modelisation/modeles", exist_ok=True)
 os.makedirs("8_modelisation/resultats", exist_ok=True)
 os.makedirs("8_modelisation/figures", exist_ok=True)
 
+J.bloc(1)
 # ------------------------------------------------------------ BLOC 1 : chargement
 print("\n1. CHARGEMENT DES JEUX D'ENTRAÎNEMENT ET DE VALIDATION")
 entr = pd.read_excel("8_modelisation/donnees/entrainement.xlsx")
@@ -41,6 +46,7 @@ print("Validation   : X", X_valid.shape, "| y", y_valid.shape)
 print("Jeu de test : non chargé (réservé à l'étape 3)")
 print("Variables d'entrée (", len(ENTREES), ") :", ", ".join(ENTREES))
 
+J.bloc(2)
 # ------------------------------------------------------------ BLOC 2 : modèles candidats
 print("\n2. MODÈLES CANDIDATS ET HYPERPARAMÈTRES DE DÉPART")
 modeles = {
@@ -75,6 +81,7 @@ print("class_weight=balanced donne plus de poids aux cultures rares (", compte.i
       "lignes ) qu'aux fréquentes (", compte.idxmax(), compte.max(), "lignes ),")
 print("pour corriger le déséquilibre des cultures noté à l'étape 1.")
 
+J.bloc(3)
 # ------------------------------------------------------------ BLOC 3 : entraînement
 print("\n3. ENTRAÎNEMENT (SUR LE JEU D'ENTRAÎNEMENT UNIQUEMENT)")
 temps = {}
@@ -84,6 +91,7 @@ for nom, modele in modeles.items():
     temps[nom] = time.perf_counter() - debut
     print("  {:<24} entraîné en {:>7.3f} s".format(nom, temps[nom]))
 
+J.bloc(4)
 # ------------------------------------------------------------ BLOC 4 : premiers résultats
 print("\n4. PREMIERS RÉSULTATS (ENTRAÎNEMENT ET VALIDATION)")
 lignes = []
@@ -119,14 +127,17 @@ print("\nMeilleur modèle en F1 macro (validation) :", meilleur,
       "| F1 =", round(resultats.loc[meilleur, "f1_macro_valid"], 3),
       "| top 3 =", round(resultats.loc[meilleur, "top3_valid"], 3))
 
+J.bloc(5)
 # ------------------------------------------------------------ BLOC 5 : enregistrement
 print("\n5. ENREGISTREMENT")
 fichiers = []
 for nom, modele in modeles.items():
     chemin = "8_modelisation/modeles/" + nom + ".joblib"
-    joblib.dump(modele, chemin)
+    if J.complet:
+        joblib.dump(modele, chemin)
     fichiers.append(chemin)
-resultats.to_excel("8_modelisation/resultats/resultats_etape2.xlsx")
+if J.complet:
+    resultats.to_excel("8_modelisation/resultats/resultats_etape2.xlsx")
 fichiers.append("8_modelisation/resultats/resultats_etape2.xlsx")
 
 # figure a : comparaison des modèles
@@ -149,7 +160,8 @@ ax.set_ylabel("Score (0 à 1)")
 ax.set_title("Comparaison des modèles : entraînement et validation")
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=3, frameon=True)   # sous la figure
 fig.tight_layout()
-fig.savefig("8_modelisation/figures/comparaison_modeles.png", dpi=150, facecolor="white")
+if J.complet:
+    fig.savefig("8_modelisation/figures/comparaison_modeles.png", dpi=150, facecolor="white")
 plt.close(fig)
 
 # figure b : temps d'entraînement
@@ -161,10 +173,14 @@ ax.set_xlabel("Temps d'entraînement (secondes)")
 ax.set_title("Temps d'entraînement par modèle")
 ax.set_xlim(0, max(temps.values()) * 1.2)
 fig.tight_layout()
-fig.savefig("8_modelisation/figures/temps_entrainement.png", dpi=150, facecolor="white")
+if J.complet:
+    fig.savefig("8_modelisation/figures/temps_entrainement.png", dpi=150, facecolor="white")
 plt.close(fig)
 fichiers += ["8_modelisation/figures/comparaison_modeles.png", "8_modelisation/figures/temps_entrainement.png"]
 
-print("Fichiers créés :")
-for chemin in fichiers:
-    print("  {:<52} {:>8.1f} Ko".format(chemin, os.path.getsize(chemin) / 1024))
+if J.complet:
+    print("Fichiers créés :")
+    for chemin in fichiers:
+        print("  {:<52} {:>8.1f} Ko".format(chemin, os.path.getsize(chemin) / 1024))
+else:
+    print("Option --bloc : aucun fichier enregistré (seule l'exécution complète enregistre).")

@@ -1,0 +1,67 @@
+
+1. VALIDATION CROISÉE DES MODÈLES DE L'ÉTAPE 2
+Entraînement : (1160, 11) | validation : (277, 11) | zones géographiques (entraînement) : 59
+Une seule validation dépend d'un seul tirage de zones ; la validation croisée répète l'évaluation sur
+5 découpages différents des zones de l'entraînement, ce qui donne un score plus fiable et son incertitude.
+
+F1 macro en validation croisée (5 plis, réglages de l'étape 2) :
+                       pli_1  pli_2  pli_3  pli_4  pli_5  moyenne  ecart_type
+modele                                                                       
+regression_logistique  0.191  0.235  0.301  0.197  0.162    0.217       0.048
+knn                    0.199  0.216  0.279  0.197  0.220    0.222       0.030
+arbre_decision         0.176  0.223  0.179  0.165  0.210    0.191       0.022
+random_forest          0.207  0.239  0.278  0.219  0.259    0.240       0.026
+svm                    0.217  0.226  0.218  0.215  0.187    0.213       0.013
+
+2. RECHERCHE DES MEILLEURS RÉGLAGES (GRIDSEARCHCV)
+  random_forest           24 combinaisons | meilleurs réglages : {'max_depth': None, 'max_features': 'sqrt', 'min_samples_leaf': 3} | F1 macro CV = 0.247 | 54.7 s
+  svm                     12 combinaisons | meilleurs réglages : {'C': 10, 'gamma': 0.03} | F1 macro CV = 0.228 | 13.7 s
+  regression_logistique    6 combinaisons | meilleurs réglages : {'C': 1} | F1 macro CV = 0.217 | 0.5 s
+
+3. AVANT / APRÈS OPTIMISATION (ENTRAÎNEMENT ET VALIDATION)
+                                        avant (étape 2)  après  différence
+modele                mesure                                              
+random_forest         exactitude_entr             0.930  0.838      -0.092
+                      exactitude_valid            0.343  0.343       0.000
+                      f1_macro_valid              0.267  0.263      -0.004
+                      top3_valid                  0.625  0.596      -0.029
+                      acceptable_valid            0.625  0.625       0.000
+                      ecart_exactitude            0.587  0.495      -0.092
+svm                   exactitude_entr             0.742  0.521      -0.222
+                      exactitude_valid            0.285  0.282      -0.004
+                      f1_macro_valid              0.223  0.222      -0.001
+                      top3_valid                  0.643  0.639      -0.004
+                      acceptable_valid            0.592  0.596       0.004
+                      ecart_exactitude            0.457  0.239      -0.218
+regression_logistique exactitude_entr             0.370  0.370       0.000
+                      exactitude_valid            0.256  0.256       0.000
+                      f1_macro_valid              0.202  0.202       0.000
+                      top3_valid                  0.545  0.545       0.000
+                      acceptable_valid            0.581  0.581       0.000
+                      ecart_exactitude            0.114  0.114       0.000
+
+  random_forest          écart entraînement - validation : 0.587 -> 0.495 : le surapprentissage a diminué
+  svm                    écart entraînement - validation : 0.457 -> 0.239 : le surapprentissage a diminué
+  regression_logistique  écart entraînement - validation : 0.114 -> 0.114 : le surapprentissage n'a pas diminué
+
+4. CHOIX DU MODÈLE FINAL
+Critère principal : meilleur F1 macro moyen en validation croisée (plus fiable que la seule validation).
+                       f1_macro_cv  ecart_type_cv                                                                        reglages
+modele                                                                                                                           
+random_forest                0.247          0.031  optimisés : {'max_depth': None, 'max_features': 'sqrt', 'min_samples_leaf': 3}
+svm                          0.228          0.034                                            optimisés : {'C': 10, 'gamma': 0.03}
+knn                          0.222          0.030                                                                         étape 2
+regression_logistique        0.217          0.048                                                            optimisés : {'C': 1}
+arbre_decision               0.191          0.022                                                                         étape 2
+
+Modèle retenu : random_forest | réglages : {'max_depth': None, 'max_features': 'sqrt', 'min_samples_leaf': 3}
+Justification :
+  - F1 macro : 0.247 en validation croisée, le meilleur des modèles testés
+  - Top 3 : la vraie culture est parmi ses 3 propositions dans 59.6 % des parcelles de validation
+  - Surapprentissage : écart entraînement - validation de 0.495 (contre 0.587 à l'étape 2)
+
+Fichiers créés :
+  8_modelisation/resultats/resultats_optimisation.xlsx         8.7 Ko
+  8_modelisation/resultats/modele_retenu.json                  0.2 Ko
+  8_modelisation/figures/validation_croisee.png               86.3 Ko
+  8_modelisation/figures/avant_apres_optimisation.png         78.6 Ko

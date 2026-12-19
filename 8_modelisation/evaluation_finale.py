@@ -1,5 +1,9 @@
 import os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # on travaille depuis la racine du dépôt
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from journal_sortie import Journal
+J = Journal(__file__)                                # journal de sortie et option --bloc N
 import json
 import warnings
 warnings.filterwarnings("ignore")                    # avertissements non bloquants masqués pour une sortie lisible
@@ -36,6 +40,7 @@ def scores(y_vrai, pred, proba, classes, donnees):
             "acceptable": acceptable}
 
 
+J.bloc(1)
 # ------------------------------------------------------------ BLOC 1 : modèle final
 print("\n1. MODÈLE FINAL")
 with open("8_modelisation/resultats/modele_retenu.json", encoding="utf-8") as f:
@@ -53,6 +58,7 @@ print("Lignes d'apprentissage :", len(apprentissage), "(", len(entr), "+", len(v
 print("Exactitude sur ces", len(apprentissage), "lignes :",
       round(accuracy_score(apprentissage[CIBLE], modele.predict(apprentissage[ENTREES])), 3))
 
+J.bloc(2)
 # ------------------------------------------------------------ BLOC 2 : évaluation unique sur le test
 print("\n2. ÉVALUATION UNIQUE SUR LE JEU DE TEST")
 test = pd.read_excel("8_modelisation/donnees/test.xlsx")    # seule lecture du test, pour mesurer uniquement
@@ -78,6 +84,7 @@ print(tableau_scores.round(3))
 print("Les scores du test sont proches de ceux de la validation : les réglages n'ont pas été sur-ajustés")
 print("à la validation, et le modèle fait nettement mieux que la référence.")
 
+J.bloc(3)
 # ------------------------------------------------------------ BLOC 3 : matrice de confusion
 print("\n3. MATRICE DE CONFUSION (LIGNES = VRAIE CULTURE, COLONNES = CULTURE PRÉDITE)")
 cultures = list(modele.classes_)
@@ -106,9 +113,11 @@ ax.set_ylabel("Vraie culture")
 ax.set_title("Matrice de confusion sur le jeu de test (" + str(len(test)) + " lignes)")
 fig.colorbar(image, ax=ax, shrink=0.8, label="Nombre de lignes")
 fig.tight_layout()
-fig.savefig("8_modelisation/figures/matrice_confusion.png", dpi=150, facecolor="white")
+if J.complet:
+    fig.savefig("8_modelisation/figures/matrice_confusion.png", dpi=150, facecolor="white")
 plt.close(fig)
 
+J.bloc(4)
 # ------------------------------------------------------------ BLOC 4 : résultats par culture
 print("\n4. RÉSULTATS PAR CULTURE (JEU DE TEST)")
 rapport = pd.DataFrame(classification_report(y_test, pred, labels=cultures, output_dict=True,
@@ -127,9 +136,11 @@ ax.set_xlim(0, 1)
 ax.set_xlabel("F1-score sur le jeu de test (n = effectif de la culture dans le test)")
 ax.set_title("F1-score par culture")
 fig.tight_layout()
-fig.savefig("8_modelisation/figures/f1_par_culture.png", dpi=150, facecolor="white")
+if J.complet:
+    fig.savefig("8_modelisation/figures/f1_par_culture.png", dpi=150, facecolor="white")
 plt.close(fig)
 
+J.bloc(5)
 # ------------------------------------------------------------ BLOC 5 : importance des variables
 print("\n5. IMPORTANCE DES VARIABLES")
 perm = permutation_importance(modele, X_test, y_test, scoring="f1_macro", n_repeats=10, random_state=42,
@@ -159,20 +170,27 @@ ax.set_xlabel("Importance")
 ax.set_title("Importance des variables : Gini et permutation")
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=1, frameon=True)
 fig.tight_layout()
-fig.savefig("8_modelisation/figures/importance_variables.png", dpi=150, facecolor="white")
+if J.complet:
+    fig.savefig("8_modelisation/figures/importance_variables.png", dpi=150, facecolor="white")
 plt.close(fig)
 
+J.bloc(6)
 # ------------------------------------------------------------ BLOC 6 : enregistrement
 print("\n6. ENREGISTREMENT")
-joblib.dump(modele, "8_modelisation/modeles/modele_final.joblib")
-with pd.ExcelWriter("8_modelisation/resultats/evaluation_finale.xlsx") as w:
-    tableau_scores.to_excel(w, sheet_name="scores")
-    matrice.to_excel(w, sheet_name="confusion")
-    rapport.to_excel(w, sheet_name="par_culture")
-    importance.to_excel(w, sheet_name="importance")
+if J.complet:
+    joblib.dump(modele, "8_modelisation/modeles/modele_final.joblib")
+if J.complet:                                        # enregistré seulement en exécution complète
+    with pd.ExcelWriter("8_modelisation/resultats/evaluation_finale.xlsx") as w:
+        tableau_scores.to_excel(w, sheet_name="scores")
+        matrice.to_excel(w, sheet_name="confusion")
+        rapport.to_excel(w, sheet_name="par_culture")
+        importance.to_excel(w, sheet_name="importance")
 fichiers = ["8_modelisation/modeles/modele_final.joblib", "8_modelisation/resultats/evaluation_finale.xlsx",
             "8_modelisation/figures/matrice_confusion.png", "8_modelisation/figures/f1_par_culture.png",
             "8_modelisation/figures/importance_variables.png"]
-print("Fichiers créés :")
-for chemin in fichiers:
-    print("  {:<52} {:>8.1f} Ko".format(chemin, os.path.getsize(chemin) / 1024))
+if J.complet:
+    print("Fichiers créés :")
+    for chemin in fichiers:
+        print("  {:<52} {:>8.1f} Ko".format(chemin, os.path.getsize(chemin) / 1024))
+else:
+    print("Option --bloc : aucun fichier enregistré (seule l'exécution complète enregistre).")

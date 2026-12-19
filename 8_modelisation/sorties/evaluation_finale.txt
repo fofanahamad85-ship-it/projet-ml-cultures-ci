@@ -1,0 +1,79 @@
+
+1. MODÈLE FINAL
+Modèle retenu : random_forest | réglages : {'max_depth': None, 'max_features': 'sqrt', 'min_samples_leaf': 3}
+Les réglages sont fixés : on donne au modèle le plus d'exemples possible (entraînement + validation)
+avant l'examen final sur le test.
+Lignes d'apprentissage : 1437 ( 1160 + 277 )
+Exactitude sur ces 1437 lignes : 0.839
+
+2. ÉVALUATION UNIQUE SUR LE JEU DE TEST
+Jeu de test : 375 lignes, 237 parcelles, 16 zones géographiques jamais vues
+            test (modèle final)  validation (étape 3, prog. 1)  référence sur le test (riz)
+exactitude                0.349                          0.343                        0.117
+f1_macro                  0.266                          0.263                        0.011
+top3                      0.640                          0.596                        0.315
+acceptable                0.573                          0.625                        0.187
+Les scores du test sont proches de ceux de la validation : les réglages n'ont pas été sur-ajustés
+à la validation, et le modèle fait nettement mieux que la référence.
+
+3. MATRICE DE CONFUSION (LIGNES = VRAIE CULTURE, COLONNES = CULTURE PRÉDITE)
+Bonnes prédictions (diagonale) : 131 sur 375
+Les 8 confusions les plus fréquentes :
+  mil              -> coton            : 12
+  soja             -> coton            : 10
+  hevea            -> banane_plantain  : 8
+  arachide         -> riz              : 7
+  banane_plantain  -> hevea            : 6
+  soja             -> riz              : 6
+  tomate           -> manioc           : 6
+  banane_plantain  -> cafe             : 5
+
+4. RÉSULTATS PAR CULTURE (JEU DE TEST)
+                 precision  rappel    f1  effectif
+riz                   0.70    0.84  0.76        44
+palmier_huile         0.56    0.56  0.56         9
+cafe                  0.44    0.73  0.55        11
+hevea                 0.59    0.45  0.51        38
+manioc                0.30    0.60  0.40        20
+banane_plantain       0.41    0.37  0.39        19
+sorgho                0.52    0.29  0.37        42
+gombo                 0.38    0.31  0.34        16
+coton                 0.20    0.60  0.30        15
+soja                  0.32    0.22  0.26        32
+oignon                0.23    0.19  0.21        16
+igname                0.17    0.20  0.18        10
+mil                   0.11    0.11  0.11        27
+anacarde              0.11    0.11  0.11         9
+mais                  0.10    0.12  0.11         8
+patate_douce          0.20    0.06  0.09        17
+tomate                0.11    0.05  0.06        22
+arachide              0.00    0.00  0.00        11
+cacao                 0.00    0.00  0.00         6
+niebe                 0.00    0.00  0.00         3
+Cultures jamais bien prédites (F1 = 0) : arachide, cacao, niebe
+
+5. IMPORTANCE DES VARIABLES
+                        gini  permutation  permutation_ecart_type
+variable                                                         
+saison_petite_pluie    0.076        0.109                   0.007
+pluviometrie_annuelle  0.133        0.035                   0.009
+ph                     0.098        0.025                   0.013
+retention_eau_CRE      0.098        0.016                   0.006
+altitude               0.148        0.013                   0.007
+temperature_moy        0.104        0.012                   0.014
+azote_N                0.087        0.005                   0.011
+potassium_K            0.054        0.004                   0.006
+phosphore_P            0.075        0.001                   0.009
+matiere_organique      0.049        0.000                   0.006
+pente                  0.077       -0.003                   0.009
+La permutation mesure la baisse réelle du F1 macro quand on mélange une variable au hasard sur le test.
+L'importance Gini favorise les variables continues aux nombreuses valeurs possibles, comme l'altitude,
+et sous-estime une variable 0/1 comme la saison.
+
+6. ENREGISTREMENT
+Fichiers créés :
+  8_modelisation/modeles/modele_final.joblib            28981.4 Ko
+  8_modelisation/resultats/evaluation_finale.xlsx           9.7 Ko
+  8_modelisation/figures/matrice_confusion.png            125.8 Ko
+  8_modelisation/figures/f1_par_culture.png                71.4 Ko
+  8_modelisation/figures/importance_variables.png          70.7 Ko

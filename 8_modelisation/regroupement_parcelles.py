@@ -1,5 +1,9 @@
 import os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # on travaille depuis la racine du dépôt
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from journal_sortie import Journal
+J = Journal(__file__)                                # journal de sortie et option --bloc N
 import json
 import warnings
 warnings.filterwarnings("ignore")                    # avertissements non bloquants masqués pour une sortie lisible
@@ -25,6 +29,7 @@ os.makedirs("8_modelisation/modeles", exist_ok=True)
 os.makedirs("8_modelisation/resultats", exist_ok=True)
 os.makedirs("8_modelisation/figures", exist_ok=True)
 
+J.bloc(1)
 # ------------------------------------------------------------ BLOC 1 : données
 print("\n1. DONNÉES (UNE LIGNE PAR PARCELLE, SANS ÉTIQUETTE)")
 df = pd.read_excel("1_donnees/finales/jeu_de_donnees_final.xlsx", sheet_name="donnees")
@@ -37,6 +42,7 @@ X = scaler.fit_transform(parc[VARIABLES])            # ajusté sur les 1 142 par
 print("Standardisation sur les", len(parc), "parcelles : c'est permis ici, car le regroupement n'est pas évalué")
 print("sur un jeu de test ; il sert à décrire le territoire.")
 
+J.bloc(2)
 # ------------------------------------------------------------ BLOC 2 : choix du nombre de groupes K
 print("\n2. CHOIX DU NOMBRE DE GROUPES K (KMEANS, K DE 2 À 10)")
 lignes = []
@@ -64,9 +70,11 @@ for ax, (col, titre) in zip(axes, [("inertie", "Inertie (méthode du coude)"),
     ax.set_title(titre, fontsize=10)
 fig.suptitle("Choix du nombre de groupes (K = " + str(K_CHOISI) + " en pointillés)")
 fig.tight_layout()
-fig.savefig("8_modelisation/figures/choix_k.png", dpi=150, facecolor="white")
+if J.complet:
+    fig.savefig("8_modelisation/figures/choix_k.png", dpi=150, facecolor="white")
 plt.close(fig)
 
+J.bloc(3)
 # ------------------------------------------------------------ BLOC 3 : profil des groupes
 print("\n3. PROFIL DES GROUPES (K = " + str(K_CHOISI) + ")")
 km = KMeans(n_clusters=K_CHOISI, n_init=20, random_state=42).fit(X)
@@ -105,9 +113,11 @@ ax.set_title("Groupes de parcelles trouvés par le K-means (K = " + str(K_CHOISI
 ax.set_aspect("equal")
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=2, frameon=True)
 fig.tight_layout()
-fig.savefig("8_modelisation/figures/carte_groupes.png", dpi=150, facecolor="white", bbox_inches="tight")
+if J.complet:
+    fig.savefig("8_modelisation/figures/carte_groupes.png", dpi=150, facecolor="white", bbox_inches="tight")
 plt.close(fig)
 
+J.bloc(4)
 # ------------------------------------------------------------ BLOC 4 : groupes et cultures
 print("\n4. GROUPES ET CULTURES (GRANDE SAISON DES PLUIES)")
 parc["nom_groupe"] = parc["groupe"].map(noms)
@@ -119,6 +129,7 @@ for nom in croise.columns:
     print("  {:<25} {}".format(nom, ", ".join("{} {}".format(c, n) for c, n in top.items())))
 print("Sans jamais voir les cultures, le K-means retrouve des zones où dominent des cultures différentes.")
 
+J.bloc(5)
 # ------------------------------------------------------------ BLOC 5 : extension à l'ananas
 print("\n5. EXTENSION À UNE 21E CULTURE : L'ANANAS")
 print("Exigences de l'ananas :")
@@ -137,6 +148,7 @@ print("Conclusion : l'ananas est associé aux groupes dont la part dépasse 50 %
       ", ".join(ananas.index[ananas["ananas_associe"] == "oui"]) + ".")
 print("C'est une indication à confirmer sur le terrain, pas une prédiction du modèle supervisé.")
 
+J.bloc(6)
 # ------------------------------------------------------------ BLOC 6 : parcelles atypiques
 print("\n6. PARCELLES ATYPIQUES")
 parc["distance_centre"] = km.transform(X).min(axis=1)   # distance au centre de son propre groupe
@@ -149,25 +161,33 @@ print(atypiques[["id", "lat", "lon", "altitude", "pente", "pluviometrie_annuelle
 print("Pour une nouvelle parcelle aussi éloignée de tous les groupes, le système devra prévenir que sa")
 print("proposition est moins sûre.")
 
+J.bloc(7)
 # ------------------------------------------------------------ BLOC 7 : enregistrement
 print("\n7. ENREGISTREMENT")
-joblib.dump(km, "8_modelisation/modeles/kmeans.joblib")
-joblib.dump(scaler, "8_modelisation/modeles/scaler_kmeans.joblib")
-with pd.ExcelWriter("8_modelisation/resultats/regroupement.xlsx") as w:
-    choix_k.to_excel(w, sheet_name="choix_k")
-    profils.to_excel(w, sheet_name="profils")
-    croise.to_excel(w, sheet_name="groupes_cultures")
-    ananas.to_excel(w, sheet_name="ananas")
-    atypiques[["id", "lat", "lon"] + VARIABLES + ["nom_groupe", "distance_centre"]].to_excel(
-        w, sheet_name="atypiques", index=False)
-    pd.DataFrame({"seuil_atypique": [seuil]}).to_excel(w, sheet_name="atypiques", index=False,
-                                                       startcol=len(VARIABLES) + 7)
-with open("8_modelisation/resultats/groupes.json", "w", encoding="utf-8") as f:
-    json.dump({"groupes": {str(int(g)): n for g, n in sorted(noms.items())}, "seuil_atypique": float(seuil)},
-              f, ensure_ascii=False, indent=2)
+if J.complet:
+    joblib.dump(km, "8_modelisation/modeles/kmeans.joblib")
+if J.complet:
+    joblib.dump(scaler, "8_modelisation/modeles/scaler_kmeans.joblib")
+if J.complet:                                        # enregistré seulement en exécution complète
+    with pd.ExcelWriter("8_modelisation/resultats/regroupement.xlsx") as w:
+        choix_k.to_excel(w, sheet_name="choix_k")
+        profils.to_excel(w, sheet_name="profils")
+        croise.to_excel(w, sheet_name="groupes_cultures")
+        ananas.to_excel(w, sheet_name="ananas")
+        atypiques[["id", "lat", "lon"] + VARIABLES + ["nom_groupe", "distance_centre"]].to_excel(
+            w, sheet_name="atypiques", index=False)
+        pd.DataFrame({"seuil_atypique": [seuil]}).to_excel(w, sheet_name="atypiques", index=False,
+                                                           startcol=len(VARIABLES) + 7)
+if J.complet:                                        # enregistré seulement en exécution complète
+    with open("8_modelisation/resultats/groupes.json", "w", encoding="utf-8") as f:
+        json.dump({"groupes": {str(int(g)): n for g, n in sorted(noms.items())}, "seuil_atypique": float(seuil)},
+                  f, ensure_ascii=False, indent=2)
 fichiers = ["8_modelisation/modeles/kmeans.joblib", "8_modelisation/modeles/scaler_kmeans.joblib",
             "8_modelisation/resultats/regroupement.xlsx", "8_modelisation/resultats/groupes.json",
             "8_modelisation/figures/choix_k.png", "8_modelisation/figures/carte_groupes.png"]
-print("Fichiers créés :")
-for chemin in fichiers:
-    print("  {:<52} {:>7.1f} Ko".format(chemin, os.path.getsize(chemin) / 1024))
+if J.complet:
+    print("Fichiers créés :")
+    for chemin in fichiers:
+        print("  {:<52} {:>7.1f} Ko".format(chemin, os.path.getsize(chemin) / 1024))
+else:
+    print("Option --bloc : aucun fichier enregistré (seule l'exécution complète enregistre).")

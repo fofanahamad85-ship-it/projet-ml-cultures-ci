@@ -1,5 +1,9 @@
 import os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # on travaille depuis la racine du dépôt
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from journal_sortie import Journal
+J = Journal(__file__)                                # journal de sortie et option --bloc N
 import json
 import time
 import warnings
@@ -30,6 +34,7 @@ OPTIMISES = ["random_forest", "svm", "regression_logistique"]
 os.makedirs("8_modelisation/resultats", exist_ok=True)
 os.makedirs("8_modelisation/figures", exist_ok=True)
 
+J.bloc(1)
 # ------------------------------------------------------------ BLOC 1 : validation croisée des modèles de l'étape 2
 print("\n1. VALIDATION CROISÉE DES MODÈLES DE L'ÉTAPE 2")
 entr = pd.read_excel("8_modelisation/donnees/entrainement.xlsx")
@@ -60,6 +65,7 @@ cv_avant = pd.DataFrame(lignes_cv).set_index("modele")
 print("F1 macro en validation croisée (5 plis, réglages de l'étape 2) :")
 print(cv_avant.round(3))
 
+J.bloc(2)
 # ------------------------------------------------------------ BLOC 2 : recherche des meilleurs réglages
 print("\n2. RECHERCHE DES MEILLEURS RÉGLAGES (GRIDSEARCHCV)")
 recherches = {
@@ -86,6 +92,7 @@ for nom, (modele, grille) in recherches.items():
         nom, len(gs.cv_results_["params"]), gs.best_params_, gs.best_score_, duree))
 recherche = pd.DataFrame(lignes_gs).set_index("modele")
 
+J.bloc(3)
 # ------------------------------------------------------------ BLOC 3 : avant / après optimisation
 print("\n3. AVANT / APRÈS OPTIMISATION (ENTRAÎNEMENT ET VALIDATION)")
 avant = pd.read_excel("8_modelisation/resultats/resultats_etape2.xlsx", index_col="modele")
@@ -115,6 +122,7 @@ for nom in OPTIMISES:
     print("  {:<22} écart entraînement - validation : {:.3f} -> {:.3f} : le surapprentissage {}".format(
         nom, e["avant (étape 2)"], e["après"], verdict))
 
+J.bloc(4)
 # ------------------------------------------------------------ BLOC 4 : choix du modèle final
 print("\n4. CHOIX DU MODÈLE FINAL")
 print("Critère principal : meilleur F1 macro moyen en validation croisée (plus fiable que la seule validation).")
@@ -136,15 +144,17 @@ if ligne is not None:
     print("  - Surapprentissage : écart entraînement - validation de {:.3f} (contre {:.3f} à l'étape 2)".format(
         ligne["ecart_exactitude"], avant.loc[retenu, "ecart_exactitude"]))
 
-with pd.ExcelWriter("8_modelisation/resultats/resultats_optimisation.xlsx") as w:
-    cv_avant.to_excel(w, sheet_name="1_validation_croisee")
-    recherche.to_excel(w, sheet_name="2_recherche_reglages")
-    comparaison.to_excel(w, sheet_name="3_avant_apres", index=False)
-    classement.to_excel(w, sheet_name="4_classement")
-with open("8_modelisation/resultats/modele_retenu.json", "w", encoding="utf-8") as f:
-    json.dump({"modele": retenu, "reglages": reglages,
-               "f1_macro_cv": round(float(classement.loc[retenu, "f1_macro_cv"]), 4)},
-              f, ensure_ascii=False, indent=2, default=str)
+if J.complet:                                        # enregistré seulement en exécution complète
+    with pd.ExcelWriter("8_modelisation/resultats/resultats_optimisation.xlsx") as w:
+        cv_avant.to_excel(w, sheet_name="1_validation_croisee")
+        recherche.to_excel(w, sheet_name="2_recherche_reglages")
+        comparaison.to_excel(w, sheet_name="3_avant_apres", index=False)
+        classement.to_excel(w, sheet_name="4_classement")
+if J.complet:                                        # enregistré seulement en exécution complète
+    with open("8_modelisation/resultats/modele_retenu.json", "w", encoding="utf-8") as f:
+        json.dump({"modele": retenu, "reglages": reglages,
+                   "f1_macro_cv": round(float(classement.loc[retenu, "f1_macro_cv"]), 4)},
+                  f, ensure_ascii=False, indent=2, default=str)
 
 # figure a : F1 macro en validation croisée, avant et après optimisation
 noms = list(cv_avant.index)
@@ -166,7 +176,8 @@ ax.set_ylabel("F1 macro (moyenne sur 5 plis)")
 ax.set_title("Validation croisée par zones géographiques : F1 macro moyen et écart-type")
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, frameon=True)
 fig.tight_layout()
-fig.savefig("8_modelisation/figures/validation_croisee.png", dpi=150, facecolor="white")
+if J.complet:
+    fig.savefig("8_modelisation/figures/validation_croisee.png", dpi=150, facecolor="white")
 plt.close(fig)
 
 # figure b : exactitude entraînement et validation avant / après
@@ -190,11 +201,15 @@ ax.set_ylabel("Exactitude")
 ax.set_title("Exactitude avant et après optimisation")
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=4, frameon=True)
 fig.tight_layout()
-fig.savefig("8_modelisation/figures/avant_apres_optimisation.png", dpi=150, facecolor="white")
+if J.complet:
+    fig.savefig("8_modelisation/figures/avant_apres_optimisation.png", dpi=150, facecolor="white")
 plt.close(fig)
 
 fichiers = ["8_modelisation/resultats/resultats_optimisation.xlsx", "8_modelisation/resultats/modele_retenu.json",
             "8_modelisation/figures/validation_croisee.png", "8_modelisation/figures/avant_apres_optimisation.png"]
-print("\nFichiers créés :")
-for chemin in fichiers:
-    print("  {:<56} {:>7.1f} Ko".format(chemin, os.path.getsize(chemin) / 1024))
+if J.complet:
+    print("\nFichiers créés :")
+    for chemin in fichiers:
+        print("  {:<56} {:>7.1f} Ko".format(chemin, os.path.getsize(chemin) / 1024))
+else:
+    print("Option --bloc : aucun fichier enregistré (seule l'exécution complète enregistre).")

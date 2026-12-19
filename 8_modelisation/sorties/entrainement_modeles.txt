@@ -1,0 +1,58 @@
+
+1. CHARGEMENT DES JEUX D'ENTRAÎNEMENT ET DE VALIDATION
+Entraînement : X (1160, 11) | y (1160,)
+Validation   : X (277, 11) | y (277,)
+Jeu de test : non chargé (réservé à l'étape 3)
+Variables d'entrée ( 11 ) : ph, matiere_organique, azote_N, phosphore_P, potassium_K, retention_eau_CRE, pluviometrie_annuelle, altitude, pente, temperature_moy, saison_petite_pluie
+
+2. MODÈLES CANDIDATS ET HYPERPARAMÈTRES DE DÉPART
+                                                                      idee                       hyperparametres                                    raison
+modele                                                                                                                                                    
+reference                     Prédit toujours la culture la plus fréquente                strategy=most_frequent              Point de comparaison minimal
+regression_logistique  Combinaison linéaire des variables, une par culture                  C=1.0, max_iter=2000  Simple et explicable (baseline du cours)
+knn                                  Vote des 7 parcelles les plus proches       n_neighbors=7, weights=distance             Profite de la standardisation
+arbre_decision                Suite de questions oui/non sur les variables       max_depth=8, min_samples_leaf=5       Règles lisibles, profondeur limitée
+random_forest                      Vote de 300 arbres construits au hasard  n_estimators=300, min_samples_leaf=2                Ensemble d'arbres, robuste
+svm                                Frontière non linéaire à marge maximale         C=10, kernel=rbf, gamma=scale             Gère des frontières complexes
+random_state=42 partout où il existe ; class_weight=balanced pour la régression logistique,
+l'arbre, la forêt et le SVM.
+class_weight=balanced donne plus de poids aux cultures rares ( niebe 12 lignes ) qu'aux fréquentes ( riz 129 lignes ),
+pour corriger le déséquilibre des cultures noté à l'étape 1.
+
+3. ENTRAÎNEMENT (SUR LE JEU D'ENTRAÎNEMENT UNIQUEMENT)
+  reference                entraîné en   0.033 s
+  regression_logistique    entraîné en   0.048 s
+  knn                      entraîné en   0.008 s
+  arbre_decision           entraîné en   0.013 s
+  random_forest            entraîné en   0.716 s
+  svm                      entraîné en   0.410 s
+
+4. PREMIERS RÉSULTATS (ENTRAÎNEMENT ET VALIDATION)
+Exactitude : part des parcelles où la culture prédite est la bonne.
+F1 macro : moyenne des F1 des 20 cultures, chaque culture compte autant.
+Top 3 : la vraie culture est parmi les 3 cultures les plus probables du modèle.
+Acceptable : la culture prédite est culture_cible, culture_2 ou culture_3 (3 meilleures selon GAEZ).
+Écart : exactitude entraînement - exactitude validation (> 0,30 : surapprentissage fort).
+
+                       exactitude_entr  exactitude_valid  f1_macro_entr  f1_macro_valid  top3_valid  acceptable_valid  ecart_exactitude            commentaire
+modele                                                                                                                                                        
+random_forest                    0.930             0.343          0.932           0.267       0.625             0.625             0.587  surapprentissage fort
+svm                              0.742             0.285          0.748           0.223       0.643             0.592             0.457  surapprentissage fort
+knn                              1.000             0.282          1.000           0.212       0.527             0.552             0.718  surapprentissage fort
+regression_logistique            0.370             0.256          0.321           0.202       0.545             0.581             0.114                       
+arbre_decision                   0.473             0.227          0.462           0.181       0.487             0.484             0.246                       
+reference                        0.111             0.126          0.010           0.011       0.245             0.227            -0.015                       
+
+Meilleur modèle en F1 macro (validation) : random_forest | F1 = 0.267 | top 3 = 0.625
+
+5. ENREGISTREMENT
+Fichiers créés :
+  8_modelisation/modeles/reference.joblib                   1.4 Ko
+  8_modelisation/modeles/regression_logistique.joblib       3.4 Ko
+  8_modelisation/modeles/knn.joblib                       232.4 Ko
+  8_modelisation/modeles/arbre_decision.joblib             47.3 Ko
+  8_modelisation/modeles/random_forest.joblib           34300.1 Ko
+  8_modelisation/modeles/svm.joblib                       445.0 Ko
+  8_modelisation/resultats/resultats_etape2.xlsx            6.0 Ko
+  8_modelisation/figures/comparaison_modeles.png           76.5 Ko
+  8_modelisation/figures/temps_entrainement.png            39.0 Ko
