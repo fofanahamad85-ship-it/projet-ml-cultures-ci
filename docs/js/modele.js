@@ -7,19 +7,21 @@ const FICHIERS_DONNEES = ["modele", "scaler", "kmeans", "grille", "reference", "
 /** Charge les fichiers JSON de data/ et renvoie un objet { modele, scaler, ... }. */
 async function chargerDonnees(noms = FICHIERS_DONNEES, dossier = "data/") {
   const D = {};
-  await Promise.all(noms.map(async (nom) => {
-    for (let essai = 1; ; essai++) {               // connexion instable : jusqu'à 3 tentatives
+  // fichiers chargés l'un après l'autre (certains petits serveurs coupent les connexions simultanées),
+  // avec jusqu'à 5 tentatives par fichier pour les connexions instables
+  for (const nom of noms) {
+    for (let essai = 1; ; essai++) {
       try {
         const rep = await fetch(dossier + nom + ".json");
         if (!rep.ok) throw new Error("Fichier introuvable : " + nom + ".json");
         D[nom] = await rep.json();
-        return;
+        break;
       } catch (e) {
-        if (essai >= 3) throw e;
-        await new Promise((r) => setTimeout(r, 1500 * essai));
+        if (essai >= 5) throw e;
+        await new Promise((r) => setTimeout(r, 1000 * essai));
       }
     }
-  }));
+  }
   return D;
 }
 

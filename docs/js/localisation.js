@@ -25,18 +25,24 @@ function normaliser(t) {
   return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
 
-/** Recherche d'abord dans la liste des chefs-lieux, puis sur Nominatim (Côte d'Ivoire uniquement). */
+/** Recherche d'abord dans la liste des chefs-lieux, puis sur Nominatim (Côte d'Ivoire, puis monde entier). */
 async function rechercherLocalite(texte, localites) {
   const q = normaliser(texte);
   if (!q) return [];
   const locales = localites.filter((l) => normaliser(l.nom).includes(q) || normaliser(l.region).includes(q))
     .map((l) => ({ nom: l.nom + " (région " + l.region + ")", lat: l.lat, lon: l.lon }));
   if (locales.length) return locales;
-  const url = "https://nominatim.openstreetmap.org/search?" + new URLSearchParams(
-    { q: texte, countrycodes: "ci", format: "json", limit: "5", "accept-language": "fr" });
-  const rep = await fetch(url);
-  if (!rep.ok) throw new Error("Recherche indisponible pour le moment.");
-  return (await rep.json()).map((r) => ({ nom: r.display_name, lat: Number(r.lat), lon: Number(r.lon) }));
+  // Nominatim : d'abord en Côte d'Ivoire, puis dans le monde entier si rien n'est trouvé
+  for (const pays of ["ci", null]) {
+    const params = { q: texte, format: "json", limit: "5", "accept-language": "fr" };
+    if (pays) params.countrycodes = pays;
+    const rep = await fetch("https://nominatim.openstreetmap.org/search?" + new URLSearchParams(params));
+    if (!rep.ok) throw new Error("Recherche indisponible pour le moment.");
+    const res = await rep.json();
+    if (res.length) return res.map((r) => ({ nom: r.display_name, lat: Number(r.lat), lon: Number(r.lon) }));
+    if (pays) await new Promise((r) => setTimeout(r, 1100));   // au plus une requête par seconde
+  }
+  return [];
 }
 
 /** Carte de la Côte d'Ivoire ; surClic(lat, lon) est appelée à chaque clic. */

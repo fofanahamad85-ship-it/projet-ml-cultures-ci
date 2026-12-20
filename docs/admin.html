@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Administration - Quelle culture pour ma parcelle ?</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="page-admin">
+<!-- Pictogrammes de la page administrateur (SVG dessinés, libres de droits) -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-sourire" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#f6c453" stroke="#3b2a1a" stroke-width="3"/>
+    <circle cx="22" cy="26" r="4" fill="#3b2a1a"/><circle cx="42" cy="26" r="4" fill="#3b2a1a"/>
+    <path d="M17 37 Q32 54 47 37" fill="none" stroke="#3b2a1a" stroke-width="4" stroke-linecap="round"/></symbol>
+  <symbol id="a-tableau" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="10" rx="2" fill="currentColor"/><rect x="13" y="3" width="8" height="6" rx="2" fill="currentColor" opacity=".6"/>
+    <rect x="13" y="11" width="8" height="10" rx="2" fill="currentColor"/><rect x="3" y="15" width="8" height="6" rx="2" fill="currentColor" opacity=".6"/></symbol>
+  <symbol id="a-panier" viewBox="0 0 24 24"><path d="M3 10h18l-2.4 10H5.4z" fill="currentColor"/><path d="M8 10l3-6M16 10l-3-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="a-derive" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 6-8 3 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 21h18" stroke="currentColor" stroke-width="2" opacity=".5"/></symbol>
+  <symbol id="a-modele" viewBox="0 0 24 24"><path d="M12 2l3 6h-2v4h-2V8H9z" fill="currentColor"/><circle cx="6" cy="16" r="3.5" fill="currentColor"/><circle cx="18" cy="16" r="3.5" fill="currentColor"/><circle cx="12" cy="19" r="3.5" fill="currentColor" opacity=".7"/></symbol>
+  <symbol id="a-saisie" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z" fill="currentColor" opacity=".35"/><path d="M8 11h8M8 15h8M8 7h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="a-loupe" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
+  <symbol id="a-pousse" viewBox="0 0 24 24"><path d="M12 22V11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 13C12 7 8 4 3 4c0 6 4 9 9 9zM12 10c0-5 4-8 9-8 0 5-4 8-9 8z" fill="currentColor"/></symbol>
+  <symbol id="a-cible" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
+  <symbol id="a-carte" viewBox="0 0 24 24"><path d="M12 22s-7-7.5-7-12a7 7 0 0 1 14 0c0 4.5-7 12-7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></symbol>
+  <symbol id="a-calendrier" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" fill="currentColor" opacity=".3"/><rect x="3" y="5" width="18" height="5" rx="2" fill="currentColor"/><path d="M8 3v4M16 3v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="a-cadenas" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="16" r="1.8" fill="#fff"/></symbol>
+  <symbol id="a-actualiser" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="a-sortie" viewBox="0 0 24 24"><path d="M10 4H5v16h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M14 8l4 4-4 4M18 12H9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="a-export" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</svg>
+
+<!-- ================================================================ CONNEXION -->
+<section id="connexion" class="connexion-ecran">
+  <div class="connexion-illustration" aria-hidden="true">
+    <svg viewBox="0 0 320 240" class="paysage">
+      <circle cx="250" cy="60" r="32" fill="#f6c453"/>
+      <ellipse cx="80" cy="50" rx="34" ry="12" fill="#fff" opacity=".9"/><ellipse cx="110" cy="44" rx="22" ry="12" fill="#fff" opacity=".9"/>
+      <path d="M0 160 Q80 105 170 150 T320 130 V240 H0z" fill="#8bc34a"/>
+      <path d="M0 190 Q100 140 200 180 T320 170 V240 H0z" fill="#5f9e3a"/>
+      <g stroke="#3f7d2a" stroke-width="5" stroke-linecap="round" opacity=".8">
+        <path d="M30 236 L90 200"/><path d="M80 238 L140 204"/><path d="M130 240 L190 206"/><path d="M180 240 L240 206"/><path d="M230 240 L290 206"/></g>
+      <rect x="232" y="120" width="44" height="36" fill="#e2574c"/><path d="M226 122 L254 98 L282 122z" fill="#b8392f"/><rect x="248" y="134" width="12" height="22" fill="#fff"/>
+      <use href="#i-sourire" x="140" y="44" width="60" height="60"/>
+    </svg>
+    <p class="connexion-slogan">Suivre les recommandations,<br>écouter les récoltes.</p>
+  </div>
+  <div class="connexion-carte">
+    <span class="pastille-icone grande"><svg><use href="#a-cadenas"/></svg></span>
+    <h1>Espace administrateur</h1>
+    <p class="discret">Saisies, retours de récolte, dérive des données et état du modèle.</p>
+    <form id="form-connexion">
+      <label for="code-admin">Code administrateur</label>
+      <input type="password" id="code-admin" autocomplete="current-password" placeholder="•••••-•••••-•••••-•••••" required>
+      <button class="bouton-principal plein" type="submit">Se connecter</button>
+    </form>
+    <p id="info-connexion" class="info"></p>
+    <p class="petit">Le code est vérifié par le service de collecte et oublié à la fermeture de l'onglet.</p>
+    <p class="petit">Sans connexion : <label class="bouton-lien">analyser des fichiers CSV
+      <input type="file" id="fichiers-csv" accept=".csv" multiple hidden></label></p>
+    <p class="petit"><a href="index.html">← Retour à l'application</a></p>
+  </div>
+</section>
+
+<!-- ================================================================ ESPACE ADMINISTRATEUR -->
+<div id="espace-admin" class="admin-mise-en-page" hidden>
+  <aside class="barre-laterale">
+    <div class="marque"><svg class="marque-logo"><use href="#i-sourire"/></svg><div><strong>Cultures CI</strong><span>Administration</span></div></div>
+    <nav id="admin-onglets" role="tablist">
+      <button class="onglet actif" data-onglet="tableau"><svg><use href="#a-tableau"/></svg>Tableau de bord</button>
+      <button class="onglet" data-onglet="retours"><svg><use href="#a-panier"/></svg>Retours de récolte<span class="badge" id="badge-examiner" hidden></span></button>
+      <button class="onglet" data-onglet="derive"><svg><use href="#a-derive"/></svg>Dérive des données</button>
+      <button class="onglet" data-onglet="modele"><svg><use href="#a-modele"/></svg>Export et modèle</button>
+    </nav>
+    <div class="barre-bas">
+      <a href="index.html" class="lien-app">← Application</a>
+      <button class="bouton-lien clair" id="btn-deconnexion"><svg><use href="#a-sortie"/></svg>Se déconnecter</button>
+    </div>
+  </aside>
+
+  <main class="admin-contenu">
+    <div class="admin-entete">
+      <div><h1 id="titre-panneau">Tableau de bord</h1><p class="discret" id="etat-donnees"></p></div>
+      <button class="bouton-principal" id="btn-actualiser"><svg><use href="#a-actualiser"/></svg>Actualiser</button>
+    </div>
+
+    <section data-panneau="tableau">
+      <div class="chiffres" id="chiffres"></div>
+      <div class="grille-2">
+        <div class="carte-bloc"><h2><span class="pastille-icone bleu"><svg><use href="#a-calendrier"/></svg></span>Activité par semaine</h2><div id="graph-semaines" class="colonnes"></div></div>
+        <div class="carte-bloc"><h2><span class="pastille-icone ocre"><svg><use href="#a-carte"/></svg></span>Par zone agro-écologique</h2><div id="graph-zones"></div></div>
+        <div class="carte-bloc"><h2><span class="pastille-icone vert"><svg><use href="#a-pousse"/></svg></span>Cultures recommandées (1re)</h2><div id="graph-recos"></div></div>
+        <div class="carte-bloc"><h2><span class="pastille-icone jaune"><svg><use href="#a-panier"/></svg></span>Cultures plantées (retours)</h2><div id="graph-plantees"></div></div>
+      </div>
+      <div class="carte-bloc"><h2><span class="pastille-icone rouge"><svg><use href="#a-carte"/></svg></span>Carte des parcelles</h2>
+        <p class="legende-carte"><span class="point bleu"></span>saisie <span class="point vert"></span>bon rendement <span class="point orange"></span>moyen <span class="point rouge"></span>mauvais
+          <span class="petit">· localisations arrondies à environ 1 km</span></p>
+        <div id="carte-admin" class="carte"></div></div>
+    </section>
+
+    <section data-panneau="retours" hidden>
+      <div class="carte-bloc">
+        <h2><span class="pastille-icone bleu"><svg><use href="#a-loupe"/></svg></span>Filtres</h2>
+        <div class="filtres">
+          <label>Culture <select id="f-culture"><option value="">toutes</option></select></label>
+          <label>Rendement <select id="f-rendement"><option value="">tous</option><option>bon</option><option>moyen</option><option>mauvais</option></select></label>
+          <label>Zone <select id="f-zone"><option value="">toutes</option></select></label>
+          <label>Saison <select id="f-saison"><option value="">toutes</option><option value="grande_pluie">grande</option><option value="petite_pluie">petite</option></select></label>
+          <label>Année <select id="f-annee"><option value="">toutes</option></select></label>
+          <label>Statut <select id="f-statut"><option value="">tous</option><option value="a_examiner">à examiner</option><option value="valide">validé</option><option value="douteux">douteux</option></select></label>
+          <label>Accord modèle <select id="f-accord"><option value="">tous</option><option value="oui">dans le top 3</option><option value="non">hors top 3</option></select></label>
+        </div>
+        <p id="resume-retours" class="info"></p>
+      </div>
+      <div id="table-retours" class="liste-retours"></div>
+      <div class="carte-bloc"><h2><span class="pastille-icone vert"><svg><use href="#a-cible"/></svg></span>Les recommandations sont-elles utiles ?</h2>
+        <p class="petit">Taux de bon rendement selon que la culture plantée était, ou non, dans le top 3 du modèle.</p>
+        <div id="analyse-accord"></div></div>
+    </section>
+
+    <section data-panneau="derive" hidden>
+      <div class="carte-bloc">
+        <h2><span class="pastille-icone ocre"><svg><use href="#a-derive"/></svg></span>Comparaison avec les données d'apprentissage</h2>
+        <p class="petit">Pour chaque variable reçue (saisies et retours non douteux) : part des valeurs hors du domaine d'apprentissage
+          et écart de la moyenne en écarts-types. Alerte au-delà de 20 % hors domaine ou d'un écart de 0,5.</p>
+        <div class="tableau-defilant"><table class="tableau" id="table-derive"></table></div>
+      </div>
+    </section>
+
+    <section data-panneau="modele" hidden>
+      <div class="carte-bloc" id="etat-modele"></div>
+      <div class="carte-bloc">
+        <h2><span class="pastille-icone bleu"><svg><use href="#a-export"/></svg></span>Export pour le réentraînement</h2>
+        <p>Format lu par <code>9_application/apprentissage_continu.py</code> : placer les fichiers dans
+          <code>9_application/collecte/</code> puis lancer le programme. Les retours « douteux » ne sont jamais exportés.</p>
+        <div class="boutons-export">
+          <button class="tuile-export" id="btn-export-retours"><svg><use href="#a-panier"/></svg><strong>retours.csv</strong><span>validés seulement</span></button>
+          <button class="tuile-export" id="btn-export-tous"><svg><use href="#a-panier"/></svg><strong>retours.csv</strong><span>tous sauf douteux</span></button>
+          <button class="tuile-export" id="btn-export-saisies"><svg><use href="#a-saisie"/></svg><strong>saisies.csv</strong><span>pour la dérive</span></button>
+        </div>
+        <p id="info-export" class="info"></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="js/config.js"></script>
+<script src="js/modele.js"></script>
+<script src="js/imputation.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

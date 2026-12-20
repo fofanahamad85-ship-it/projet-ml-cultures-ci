@@ -19,6 +19,15 @@ const VARIABLES = {
 const NOM_VARIABLE = Object.assign({ saison_petite_pluie: "Saison" },
   Object.fromEntries(Object.entries(VARIABLES).map(([k, v]) => [k, v.libelle])));
 const ORIGINES = { locale: "valeur locale", estimee: "estimée", saisie: "saisie" };
+// Pictogramme et couleur de fond affichés tant que la photo de la culture n'est pas fournie
+// (photos attendues dans assets/cultures/<code>.jpg, voir assets/LISEZ-MOI.md)
+const PICTOS_CULTURES = {
+  anacarde: ["🌰", "#f9e0c7"], arachide: ["🥜", "#f6e3c3"], banane_plantain: ["🍌", "#fff3b8"], cacao: ["🍫", "#ead2c0"],
+  cafe: ["☕", "#e8d6c8"], coton: ["☁️", "#eef2f6"], gombo: ["🫛", "#dcefcf"], hevea: ["🌳", "#d5ead0"],
+  igname: ["🍠", "#efd9c9"], mais: ["🌽", "#fff0b3"], manioc: ["🥔", "#f1e4cf"], mil: ["🌾", "#f6eabd"],
+  niebe: ["🫘", "#f3dccf"], oignon: ["🧅", "#f6e0d6"], palmier_huile: ["🌴", "#d9eccf"], patate_douce: ["🍠", "#f8d9c4"],
+  riz: ["🍚", "#eef3e2"], soja: ["🫘", "#eaf1cf"], sorgho: ["🌾", "#f4dfc0"], tomate: ["🍅", "#fbd5cf"],
+};
 
 let D = null;                                         // données chargées (modèle, grille, ...)
 let carte = null;
@@ -95,7 +104,7 @@ function afficherControle(code) {
     zone.innerHTML = '<p class="msg impossible">Nombre illisible : utilisez des chiffres, avec une virgule ou un point.</p>';
     return [{ niveau: "impossible" }];
   }
-  const locale = etat.loc && ch.origine === "saisie" ? etat.loc.parcelle[code] : null;
+  const locale = etat.loc && etat.loc.parcelle && ch.origine === "saisie" ? etat.loc.parcelle[code] : null;
   const pb = controlerValeur(code, x, D.limites, { valeurLocale: locale, uniteGardee: ch.uniteGardee, confirmee: ch.confirmee });
   for (const p of pb) {
     const bloc = document.createElement("div");
@@ -129,6 +138,10 @@ function brancherChamp(code) {
   const e = $("e-" + code);
   if (e) e.addEventListener("click", () => {
     if (!etat.loc) { $("c-" + code).innerHTML = '<p class="msg rare">Indiquez d\'abord la localisation de la parcelle.</p>'; return; }
+    if (etat.loc.horsGrille) {
+      $("c-" + code).innerHTML = '<p class="msg rare">Pas de valeur estimée hors de la Côte d\'Ivoire : saisissez la valeur de votre analyse de sol.</p>';
+      return;
+    }
     ecrireValeur(code, etat.loc.parcelle[code], "estimee");
   });
 }
@@ -136,19 +149,24 @@ function brancherChamp(code) {
 // ------------------------------------------------------------------ localisation
 function definirLocalisation(lat, lon, libelle) {
   const { parcelle, distance } = parcelleLaPlusProche(lat, lon, D.grille);
-  etat.loc = { lat, lon, parcelle, distance };
+  // au-delà de 25 km de toute parcelle connue : hors de la Côte d'Ivoire (ou dans l'eau), pas de valeur locale
+  const horsGrille = distance > DISTANCE_MAX_GRILLE_KM;
+  etat.loc = { lat, lon, parcelle: horsGrille ? null : parcelle, distance, horsGrille };
   carte.placer(lat, lon);
   $("lat").value = fmt(lat, 5); $("lon").value = fmt(lon, 5);
-  let texte = (libelle ? libelle + " - " : "") + "parcelle de référence " + parcelle.id + " à " + fmt(distance, 1) + " km.";
-  if (distance > DISTANCE_MAX_GRILLE_KM) {
-    texte += " Attention : ce point est à plus de " + DISTANCE_MAX_GRILLE_KM + " km de toute parcelle connue " +
-      "(hors du pays ou dans l'eau ?). Les valeurs locales sont peu sûres.";
-  }
+  const texte = horsGrille
+    ? (libelle ? libelle + " - " : "") + "ce point est hors de la zone couverte par les données (Côte d'Ivoire), " +
+      "à " + fmt(distance, 0) + " km de la parcelle connue la plus proche. Aucune valeur n'est préremplie : " +
+      "saisissez vos propres valeurs de climat, de relief et de sol (au moins deux parmi la pluviométrie, le pH, " +
+      "la température et l'altitude)."
+    : (libelle ? libelle + " - " : "") + "parcelle de référence " + parcelle.id + " à " + fmt(distance, 1) + " km.";
   $("info-localisation").textContent = texte;
-  $("info-localisation").className = "info" + (distance > DISTANCE_MAX_GRILLE_KM ? " alerte" : "");
-  for (const code of Object.keys(VARIABLES)) {           // climat et relief : valeurs locales
+  $("info-localisation").className = "info" + (horsGrille ? " alerte" : "");
+  for (const code of Object.keys(VARIABLES)) {
     const o = etat.champs[code] && etat.champs[code].origine;
-    if (VARIABLES[code].groupe === "climat" && o !== "saisie") ecrireValeur(code, parcelle[code], "locale");
+    if (horsGrille) {                                    // on retire les valeurs venues d'un autre lieu
+      if (o === "locale" || o === "estimee") ecrireValeur(code, null, null); else afficherControle(code);
+    } else if (VARIABLES[code].groupe === "climat" && o !== "saisie") ecrireValeur(code, parcelle[code], "locale");
     else if (o === "estimee") ecrireValeur(code, parcelle[code], "estimee");
     else afficherControle(code);
   }
@@ -168,12 +186,15 @@ function effacerLocalisation() {
 
 function majSaison() {
   const petite = $("saison").options[1];
-  const nord = etat.loc && etat.loc.lat >= 8;
+  const nord = etat.loc && !etat.loc.horsGrille && etat.loc.lat >= 8;
   petite.disabled = Boolean(nord);
   if (nord && $("saison").value === "1") $("saison").value = "0";
   $("info-saison").textContent = nord
     ? "Au nord de 8° de latitude, il n'y a qu'une saison des pluies : la petite saison n'est pas proposée."
-    : "La petite saison des pluies n'existe qu'au sud de 8° de latitude.";
+    : etat.loc && etat.loc.horsGrille
+      ? "Hors de Côte d'Ivoire : choisissez la saison des pluies qui ressemble le plus à la vôtre (la grande " +
+        "saison est la principale ; la petite est une seconde saison plus courte)."
+      : "La petite saison des pluies n'existe qu'au sud de 8° de latitude.";
 }
 
 // ------------------------------------------------------------------ calcul de la recommandation
@@ -198,7 +219,7 @@ function calculer() {
       "corrigez-les, confirmez-les ou ignorez-les avant de lancer le calcul.</p>";
     return;
   }
-  if (!minimumAtteint(Boolean(etat.loc), connues)) {
+  if (!minimumAtteint(Boolean(etat.loc && !etat.loc.horsGrille), connues)) {
     const manquantes = Object.keys(D.importance).filter((v) => v !== "saison_petite_pluie" && !connues.includes(v));
     const conseil = variablesAConseiller(manquantes, D.importance).map((v) => NOM_VARIABLE[v]);
     msg.innerHTML = '<p class="msg impossible">Pas assez d\'informations pour une recommandation fiable. ' +
@@ -235,17 +256,21 @@ function calculer() {
       (res.versions.length > 1 ? " (" + res.versions.length + " versions)" : " (aucune valeur manquante)")];
   if (horsDomaine.length) raisons.push(horsDomaine.length + " valeur(s) hors du domaine d'apprentissage : -" + fmt(0.15 * horsDomaine.length));
   if (zone.atypique) raisons.push("Parcelle atypique : -0,2");
-  if (loinGrille) raisons.push("Point éloigné de la grille : -0,2");
+  if (loinGrille) raisons.push("Parcelle hors de la zone couverte (Côte d'Ivoire) : -0,2");
   raisons.push("Score : " + fmt(score) + " (élevée à partir de 0,75, moyenne à partir de 0,5)");
 
   // affichage
-  $("top3").innerHTML = top.map((i, rang) => {
+  $("top3").innerHTML = '<div class="cartes-cultures">' + top.map((i, rang) => {
     const c = D.modele.classes[i];
-    return '<div class="barre-culture"><span class="rang">' + (rang + 1) + "</span>" +
-      '<span class="nom-culture">' + D.cultures.noms[c] + "</span>" +
-      '<span class="barre"><span style="width:' + (100 * proba[i]).toFixed(1) + '%"></span></span>' +
-      '<span class="proba">' + pct(proba[i]) + "</span></div>";
-  }).join("");
+    return '<article class="carte-culture' + (rang === 0 ? " premiere" : "") + '">' +
+      '<div class="photo-culture" style="--teinte:' + (PICTOS_CULTURES[c] || ["🌱", "#dcedc8"])[1] + '">' +
+      '<span class="picto-culture" aria-hidden="true">' + (PICTOS_CULTURES[c] || ["🌱"])[0] + "</span>" +
+      '<img src="assets/cultures/' + c + '.jpg" alt="' + D.cultures.noms[c] + '" loading="lazy" onerror="this.remove()">' +
+      '<span class="rang">' + (rang + 1) + "</span></div>" +
+      '<div class="corps-culture"><h3>' + D.cultures.noms[c] + "</h3>" +
+      '<div class="barre"><span style="width:' + (100 * proba[i]).toFixed(1) + '%"></span></div>' +
+      '<p class="proba">' + pct(proba[i]) + " de probabilité</p></div></article>";
+  }).join("") + "</div>";
   $("fiabilite").textContent = niveau;
   $("fiabilite").className = "fiabilite " + niveau.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   $("raisons").innerHTML = raisons.map((r) => "<li>" + r + "</li>").join("");
@@ -260,7 +285,11 @@ function calculer() {
   if (zone.atypique) {
     alertes.push("Cette parcelle est très différente des parcelles connues de sa zone : la proposition est moins sûre.");
   }
-  if (loinGrille) alertes.push("Le point choisi est éloigné de toute parcelle connue (hors du pays ou dans l'eau ?).");
+  if (loinGrille) {
+    alertes.push("Parcelle hors de la zone couverte : le modèle a appris uniquement sur des parcelles de Côte " +
+      "d'Ivoire. Sa réponse n'a de sens que si votre sol et votre climat ressemblent à ceux du pays ; " +
+      "les valeurs signalées « hors du domaine » indiquent où ce n'est pas le cas.");
+  }
   if (saison === 1) alertes.push("Petite saison des pluies : seules les cultures possibles en petite saison sont proposées.");
   $("alertes").innerHTML = alertes.length ? '<h3>Alertes</h3><ul class="liste-alertes">' +
     alertes.map((a) => "<li>" + a + "</li>").join("") + "</ul>" : "";
@@ -282,16 +311,22 @@ async function envoyer(donnees, zoneMessage) {
     zoneMessage.className = "info";
     return;
   }
+  zoneMessage.textContent = "Envoi en cours (quelques secondes)...";
+  zoneMessage.className = "info";
   try {
     const rep = await fetch(URL_COLLECTE, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(Object.assign({ date: new Date().toISOString().slice(0, 10) }, donnees)) });
     if (!rep.ok) throw new Error();
+    const r = await rep.json().catch(() => ({ ok: true }));
+    if (r.ok === false) throw new Error(r.erreur);
     zoneMessage.textContent = "Merci, vos informations ont été envoyées.";
     zoneMessage.className = "info";
+    return true;
   } catch (e) {
     zoneMessage.textContent = "L'envoi n'a pas abouti (connexion ?). Vous pourrez réessayer plus tard.";
     zoneMessage.className = "info alerte";
   }
+  return false;
 }
 
 const arrondiLoc = (x) => (x === null || x === undefined ? null : Math.round(x * 100) / 100);   // environ 1 km
@@ -308,7 +343,7 @@ function envoyerSaisie() {
     lon: arrondiLoc(etat.loc && etat.loc.lon) }, r), zone);
 }
 
-function envoyerRetour(ev) {
+async function envoyerRetour(ev) {
   ev.preventDefault();
   const zone = $("r-messages"), erreurs = [];
   zone.innerHTML = "";
@@ -339,9 +374,16 @@ function envoyerRetour(ev) {
   }
   const p = document.createElement("p");
   zone.appendChild(p);
-  envoyer({ type: "retour", lat: arrondiLoc(lat), lon: arrondiLoc(lon), saison: $("r-saison").value, annee,
+  const envoye = await envoyer({ type: "retour", lat: arrondiLoc(lat), lon: arrondiLoc(lon), saison: $("r-saison").value, annee,
     valeurs, culture: culture === "autre" ? "autre:" + $("r-autre").value.trim().slice(0, 40) : culture,
     rendement: rendement.value }, p);
+  // après un envoi réussi : formulaire remis à zéro, le message de remerciement reste affiché
+  if (envoye) {
+    $("form-retour").reset();
+    $("r-autre-label").hidden = true;
+    $("form-retour").querySelectorAll("details").forEach((d) => { d.open = false; });
+    $("form-retour").querySelectorAll(".msg, .controle").forEach((m) => { m.innerHTML = ""; });
+  }
 }
 
 // ------------------------------------------------------------------ onglet « Comment ça marche »
@@ -388,7 +430,7 @@ async function demarrer() {
     liste.innerHTML = "<li>Recherche...</li>";
     try {
       const res = await rechercherLocalite($("recherche").value, D.localites);
-      liste.innerHTML = res.length ? "" : "<li>Aucune localité trouvée en Côte d'Ivoire.</li>";
+      liste.innerHTML = res.length ? "" : "<li>Aucune localité trouvée.</li>";
       for (const r of res) {
         const li = document.createElement("li"), b = document.createElement("button");
         b.type = "button"; b.className = "bouton-lien"; b.textContent = r.nom;
@@ -407,7 +449,7 @@ async function demarrer() {
   $("btn-cre").addEventListener("click", () => {
     const s = nombre($("sable").value), a = nombre($("argile").value);
     let mo = lireValeur("matiere_organique");
-    if ((mo === null || Number.isNaN(mo)) && etat.loc) mo = etat.loc.parcelle.matiere_organique;
+    if ((mo === null || Number.isNaN(mo)) && etat.loc && etat.loc.parcelle) mo = etat.loc.parcelle.matiere_organique;
     if (!(s >= 0 && s <= 100) || !(a >= 0 && a <= 100) || s + a > 100 || !(mo >= 0 && mo <= 100)) {
       $("info-cre").textContent = "Saisissez le sable et l'argile (en %, total au plus 100) et la matière organique " +
         "(ou indiquez la localisation pour utiliser la valeur estimée).";

@@ -4,3 +4,6 @@ reponses_brutes/
 
 # Modèles entraînés : non versionnés (34 Mo), recréés en relançant 8_modelisation/entrainement_modeles.py
 8_modelisation/modeles/
+
+# Données collectées (saisies et retours des utilisateurs) : jamais versionnées
+9_application/collecte/*.csv

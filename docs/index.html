@@ -9,20 +9,61 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<!-- Pictogrammes dessinés pour l'application (SVG, libres de droits) -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-sourire" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#f6c453" stroke="#3b2a1a" stroke-width="3"/>
+    <circle cx="22" cy="26" r="4" fill="#3b2a1a"/><circle cx="42" cy="26" r="4" fill="#3b2a1a"/>
+    <path d="M17 37 Q32 54 47 37" fill="none" stroke="#3b2a1a" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="15" cy="37" r="4" fill="#ef8f6b" opacity=".6"/><circle cx="49" cy="37" r="4" fill="#ef8f6b" opacity=".6"/></symbol>
+  <symbol id="i-pousse" viewBox="0 0 64 64"><path d="M32 58V30" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    <path d="M32 34C32 20 22 12 8 12c0 14 10 22 24 22z" fill="currentColor"/><path d="M32 28c0-12 9-20 24-20 0 13-9 20-24 20z" fill="currentColor" opacity=".7"/></symbol>
+  <symbol id="i-panier" viewBox="0 0 64 64"><path d="M8 26h48l-6 30H14z" fill="currentColor"/><path d="M20 26l8-16M44 26l-8-16" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    <path d="M18 36h28M20 46h24" stroke="#fff" stroke-width="3" opacity=".7"/></symbol>
+  <symbol id="i-livre" viewBox="0 0 64 64"><path d="M8 12h20a6 6 0 0 1 4 2v40a6 6 0 0 0-4-2H8zM56 12H36a6 6 0 0 0-4 2v40a6 6 0 0 1 4-2h20z" fill="currentColor"/></symbol>
+  <symbol id="i-repere" viewBox="0 0 64 64"><path d="M32 60S12 38 12 24a20 20 0 0 1 40 0c0 14-20 36-20 36z" fill="#e2574c"/><circle cx="32" cy="24" r="8" fill="#fff"/></symbol>
+  <symbol id="i-pluie" viewBox="0 0 64 64"><path d="M18 40a12 12 0 0 1 2-24 16 16 0 0 1 30 4 10 10 0 0 1-2 20z" fill="#9fc5e8"/>
+    <path d="M22 48l-3 8M34 48l-3 8M46 48l-3 8" stroke="#3d85c6" stroke-width="4" stroke-linecap="round"/></symbol>
+  <symbol id="i-soleil" viewBox="0 0 64 64"><circle cx="24" cy="22" r="10" fill="#f6c453"/>
+    <path d="M24 4v5M24 35v5M6 22h5M37 22h5M11 9l4 4M33 31l4 4M11 35l4-4M33 13l4-4" stroke="#f6c453" stroke-width="4" stroke-linecap="round"/>
+    <path d="M2 60l18-22 12 12 10-10 20 20z" fill="#6aa84f"/></symbol>
+  <symbol id="i-sol" viewBox="0 0 64 64"><rect x="4" y="38" width="56" height="22" rx="4" fill="#a0673a"/>
+    <circle cx="16" cy="48" r="2.5" fill="#6d4321"/><circle cx="34" cy="52" r="2.5" fill="#6d4321"/><circle cx="48" cy="46" r="2.5" fill="#6d4321"/>
+    <path d="M32 38V22" stroke="#4f8a3c" stroke-width="4"/><path d="M32 26c0-8-6-13-15-13 0 8 6 13 15 13zM32 22c0-8 6-13 15-13 0 8-6 13-15 13z" fill="#6aa84f"/></symbol>
+  <symbol id="i-loupe" viewBox="0 0 64 64"><circle cx="27" cy="27" r="17" fill="none" stroke="currentColor" stroke-width="6"/>
+    <path d="M40 40l16 16" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></symbol>
+</svg>
+
 <header class="entete">
-  <div class="entete-contenu">
-    <!-- emplacement du logo (voir assets/LISEZ-MOI.md) -->
-    <div class="logo" aria-hidden="true"></div>
-    <div>
-      <h1>Quelle culture pour ma parcelle ?</h1>
-      <p class="sous-titre">Les trois cultures les plus adaptées à une parcelle de Côte d'Ivoire</p>
+  <nav class="onglets" role="tablist">
+    <button class="onglet actif" role="tab" aria-selected="true" data-onglet="recommandation"><svg class="picto-onglet"><use href="#i-pousse"/></svg>Recommandation</button>
+    <button class="onglet" role="tab" aria-selected="false" data-onglet="retour"><svg class="picto-onglet"><use href="#i-panier"/></svg>Retour de récolte</button>
+    <button class="onglet" role="tab" aria-selected="false" data-onglet="explications"><svg class="picto-onglet"><use href="#i-livre"/></svg>Comment ça marche</button>
+  </nav>
+  <div class="hero">
+    <div class="hero-texte">
+      <!-- emplacement du logo (voir assets/LISEZ-MOI.md) -->
+      <div class="logo" aria-hidden="true"></div>
+      <p class="surtitre">Côte d'Ivoire - 20 cultures</p>
+      <h1>Des recommandations pour une bonne récolte <svg class="sourire" role="img" aria-label="sourire"><use href="#i-sourire"/></svg></h1>
+      <p class="sous-titre">Indiquez votre parcelle : nous vous proposons les trois cultures les plus adaptées
+        à son sol, à son climat et à la saison.</p>
+    </div>
+    <div class="hero-image" aria-hidden="true">
+      <!-- paysage dessiné ; remplaçable par une illustration sous licence (variable --image-hero) -->
+      <svg viewBox="0 0 320 220" class="paysage">
+        <circle cx="250" cy="55" r="30" fill="#f6c453"/>
+        <ellipse cx="80" cy="50" rx="34" ry="12" fill="#fff"/><ellipse cx="110" cy="44" rx="22" ry="12" fill="#fff"/>
+        <path d="M0 150 Q80 95 170 140 T320 120 V220 H0z" fill="#8bc34a"/>
+        <path d="M0 175 Q100 130 200 170 T320 160 V220 H0z" fill="#5f9e3a"/>
+        <g stroke="#3f7d2a" stroke-width="5" stroke-linecap="round" opacity=".8">
+          <path d="M30 210 L90 180"/><path d="M80 214 L140 184"/><path d="M130 216 L190 186"/><path d="M180 216 L240 186"/><path d="M230 216 L290 186"/></g>
+        <rect x="236" y="112" width="42" height="34" fill="#e2574c"/><path d="M230 114 L257 92 L284 114z" fill="#b8392f"/><rect x="251" y="126" width="12" height="20" fill="#fff"/>
+        <g transform="translate(40 120)"><path d="M10 40V14" stroke="#3f7d2a" stroke-width="4"/>
+          <path d="M10 22C10 10 2 4-8 4c0 10 8 18 18 18zM10 18C10 6 18 0 28 0c0 10-8 18-18 18z" fill="#6aa84f"/></g>
+        <use href="#i-sourire" x="150" y="40" width="56" height="56"/>
+      </svg>
     </div>
   </div>
-  <nav class="onglets" role="tablist">
-    <button class="onglet actif" role="tab" aria-selected="true" data-onglet="recommandation">Recommandation</button>
-    <button class="onglet" role="tab" aria-selected="false" data-onglet="retour">Retour de récolte</button>
-    <button class="onglet" role="tab" aria-selected="false" data-onglet="explications">Comment ça marche</button>
-  </nav>
 </header>
 
 <main>
@@ -31,9 +72,10 @@
   <!-- ================================================================ RECOMMANDATION -->
   <section id="recommandation" class="panneau" role="tabpanel">
     <div class="carte-bloc">
-      <h2>1. Localisation de la parcelle <span class="facultatif">(facultative)</span></h2>
+      <h2><svg class="picto"><use href="#i-repere"/></svg>1. Localisation de la parcelle <span class="facultatif">(facultative)</span></h2>
       <p class="aide">Cliquez sur la carte, saisissez des coordonnées, ou cherchez une localité.
-        Les valeurs de climat et de relief du lieu seront proposées automatiquement.</p>
+        En Côte d'Ivoire, les valeurs de climat et de relief du lieu sont proposées automatiquement ;
+        ailleurs, saisissez vos propres valeurs.</p>
       <div id="carte" class="carte"></div>
       <div class="ligne-champs">
         <label>Latitude <input id="lat" type="text" inputmode="decimal" placeholder="ex. 6,88"></label>
@@ -50,7 +92,7 @@
     </div>
 
     <div class="carte-bloc">
-      <h2>2. Saison</h2>
+      <h2><svg class="picto"><use href="#i-pluie"/></svg>2. Saison</h2>
       <label>Saison de culture
         <select id="saison">
           <option value="0">Grande saison des pluies</option>
@@ -61,13 +103,13 @@
     </div>
 
     <div class="carte-bloc">
-      <h2>3. Climat et relief</h2>
+      <h2><svg class="picto"><use href="#i-soleil"/></svg>3. Climat et relief</h2>
       <p class="aide">Préremplis à partir de la localisation (« valeur locale »), modifiables.</p>
       <div id="champs-climat" class="grille-champs"></div>
     </div>
 
     <div class="carte-bloc">
-      <h2>4. Analyse de sol <span class="facultatif">(chaque champ peut rester vide)</span></h2>
+      <h2><svg class="picto"><use href="#i-sol"/></svg>4. Analyse de sol <span class="facultatif">(chaque champ peut rester vide)</span></h2>
       <div id="champs-sol" class="grille-champs"></div>
       <details class="calculette">
         <summary>Calculer la rétention en eau à partir de la texture du sol</summary>
@@ -83,12 +125,12 @@
     </div>
 
     <div class="actions">
-      <button id="btn-calculer" class="bouton-principal" type="button">Obtenir la recommandation</button>
+      <button id="btn-calculer" class="bouton-principal" type="button"><svg class="picto-bouton"><use href="#i-loupe"/></svg>Obtenir la recommandation</button>
     </div>
     <div id="messages-calcul" class="messages"></div>
 
     <div id="resultat" class="carte-bloc resultat" hidden>
-      <h2>Cultures recommandées</h2>
+      <h2><svg class="picto"><use href="#i-sourire"/></svg>Cultures recommandées pour votre parcelle</h2>
       <div id="top3"></div>
       <div class="ligne-resultat">
         <div><h3>Fiabilité</h3><p id="fiabilite" class="fiabilite"></p><ul id="raisons"></ul></div>
@@ -108,7 +150,7 @@
   <!-- ================================================================ RETOUR DE RÉCOLTE -->
   <section id="retour" class="panneau" role="tabpanel" hidden>
     <div class="carte-bloc">
-      <h2>Retour de récolte</h2>
+      <h2><svg class="picto vert"><use href="#i-panier"/></svg>Retour de récolte</h2>
       <p class="aide">Dites-nous ce que vous avez planté et comment s'est passée la récolte.
         Aucun nom ni contact n'est demandé.</p>
       <form id="form-retour" novalidate>
@@ -241,6 +283,9 @@
         <li>Le pH des données d'apprentissage va seulement de <span data-lim="ph"></span> : au-delà, le modèle
           extrapole.</li>
         <li>Les étiquettes viennent de l'indice d'aptitude de la FAO (GAEZ), et non de récoltes observées.</li>
+        <li>Le modèle a appris uniquement sur des parcelles de Côte d'Ivoire. Pour une parcelle située ailleurs, il
+          répond à partir des valeurs saisies, mais sa réponse n'a de sens que si le sol et le climat ressemblent à
+          ceux du pays ; la fiabilité est alors réduite.</li>
         <li>La recommandation ne tient compte ni du marché, ni des moyens de l'exploitation, ni de l'irrigation.</li>
       </ul>
     </div>
